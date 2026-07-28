@@ -14,6 +14,7 @@ function initTabs() {
       if (panel) panel.classList.add('active');
       if (sub === 'captable') { setTimeout(() => { renderCapTable(); renderPreMoneyTable(); }, 10); }
       if (sub === 'investorhistory') setTimeout(initInvestorHistory, 10);
+      if (sub === 'allotment') loadAllotmentStatus();
     });
   });
 }
@@ -376,7 +377,75 @@ function renderIHDrill() {
   tbody.appendChild(tr);
 }
 
+/* ---- Share Allotment Status ---- */
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwB6fOM_jm0k4dMA9CQ0uj9eoP1SIo6XwEMOqgKSLQlz4BrwdPS9GJDGzp2YLiEmm45/exec';
+let allotmentData = [];
+let allotmentLoaded = false;
+
+function loadAllotmentStatus() {
+  if (allotmentLoaded) return;
+  fetch(APPS_SCRIPT_URL + '?action=getShareAllotmentStatus')
+    .then(r => r.json())
+    .then(json => {
+      allotmentData = (json.data || []).filter(r => r.name && r.name.toString().trim() !== '');
+      allotmentLoaded = true;
+      document.getElementById('allotment-count').textContent = allotmentData.length + ' records · LIVE';
+      const types = [...new Set(allotmentData.map(r => r.typeOfSecurity).filter(Boolean))];
+      const typeSelect = document.getElementById('allotment-filter-type');
+      types.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; typeSelect.appendChild(o); });
+      const statuses = [...new Set(allotmentData.map(r => r.status).filter(Boolean))];
+      const statusSelect = document.getElementById('allotment-filter-status');
+      statuses.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; statusSelect.appendChild(o); });
+      renderAllotmentTable(allotmentData);
+    })
+    .catch(() => {
+      document.getElementById('allotment-tbody').innerHTML =
+        '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--red);">Failed to load data. Check Apps Script deployment.</td></tr>';
+    });
+}
+
+function renderAllotmentTable(rows) {
+  const tbody = document.getElementById('allotment-tbody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-tertiary);">No records found</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    const s = (r.status || '').toLowerCase();
+    const statusColor = s.includes('credited') ? 'var(--green)' : s.includes('pending') ? 'var(--amber)' : 'var(--text-tertiary)';
+    return `<tr>
+      <td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:left;color:var(--text-tertiary);">${r.srNo}</td>
+      <td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:left;color:var(--text-secondary);">${r.dateOfAllotment}</td>
+      <td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:left;"><span style="font-size:11px;padding:2px 8px;border-radius:4px;background:var(--bg-3);color:var(--text-secondary);">${r.typeOfSecurity}</span></td>
+      <td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:left;font-weight:500;color:var(--text-primary);">${r.name}</td>
+      <td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:left;"><span style="font-size:11px;padding:2px 8px;border-radius:4px;background:var(--bg-2);color:var(--text-tertiary);">${r.dp}</span></td>
+      <td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;font-variant-numeric:tabular-nums;color:var(--text-secondary);">${Number(r.sharesIssued).toLocaleString('en-IN')}</td>
+      <td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:left;font-size:12px;color:${statusColor};">● ${r.status}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filterAllotmentTable() {
+  const dp     = document.getElementById('allotment-filter-dp').value;
+  const type   = document.getElementById('allotment-filter-type').value;
+  const status = document.getElementById('allotment-filter-status').value;
+  renderAllotmentTable(allotmentData.filter(r =>
+    (!dp     || r.dp === dp) &&
+    (!type   || r.typeOfSecurity === type) &&
+    (!status || r.status === status)
+  ));
+}
+
+function downloadAllotmentCSV() {
+  const headers = ['Sr No','Date','Type of Security','Name','DP','Shares Issued','Status'];
+  const rows = allotmentData.map(r => [r.srNo, r.dateOfAllotment, r.typeOfSecurity, r.name, r.dp, r.sharesIssued, r.status]);
+  const csv = [headers, ...rows].map(r => r.map(v => '"'+v+'"').join(',')).join('\n');
+  const a = document.createElement('a'); a.href = 'data:text/csv,' + encodeURIComponent(csv);
+  a.download = 'share_allotment_status.csv'; a.click();
+}
+
 /* ---- Boot ---- */
+
 document.addEventListener('DOMContentLoaded', () => {
   initTabs();
   setTimeout(() => { renderCapTable(); renderPreMoneyTable(); }, 50);
