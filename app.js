@@ -341,11 +341,74 @@ function initInvestorHistory() {
     pillGroup.appendChild(btn);
   });
 
+  let ihActiveYear = 'All';
+
+  const roundLabel = document.createElement('p');
+  roundLabel.style.cssText = 'font-size:10px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em;margin:0 0 8px;font-weight:600;';
+  roundLabel.textContent = 'Round';
+  pillGroup.appendChild(roundLabel);
+
+  const roundRow = document.createElement('div');
+  roundRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;';
+  pillGroup.appendChild(roundRow);
+
+  const rounds = ['All', ...new Set(IH_INVESTORS.map(i => i.round).filter(Boolean))];
+  rounds.forEach(r => {
+    const btn = document.createElement('button');
+    btn.className = 'ih-pill' + (r === 'All' ? ' active' : '');
+    btn.dataset.filter = 'round';
+    btn.textContent = r;
+    btn.onclick = () => {
+      ihActiveRound = r;
+      ihActiveYear = 'All';
+      document.querySelectorAll('[data-filter="round"]').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('[data-filter="year"]').forEach(p => p.classList.remove('active'));
+      document.querySelector('[data-filter="year"][data-val="All"]').classList.add('active');
+      btn.classList.add('active');
+      renderIHDrill();
+    };
+    roundRow.appendChild(btn);
+  });
+
+  const divider = document.createElement('div');
+  divider.style.cssText = 'height:0.5px;background:var(--border);margin:4px 0 12px;';
+  pillGroup.appendChild(divider);
+
+  const yearLabel = document.createElement('p');
+  yearLabel.style.cssText = 'font-size:10px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em;margin:0 0 8px;font-weight:600;';
+  yearLabel.textContent = 'Year';
+  pillGroup.appendChild(yearLabel);
+
+  const yearRow = document.createElement('div');
+  yearRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;';
+  pillGroup.appendChild(yearRow);
+
+  const years = ['All', ...new Set(IH_INVESTORS.map(i => i.date ? i.date.slice(-4) : null).filter(Boolean))].sort((a,b) => a==='All'?-1:a-b);
+  years.forEach(y => {
+    const btn = document.createElement('button');
+    btn.className = 'ih-pill' + (y === 'All' ? ' active' : '');
+    btn.dataset.filter = 'year';
+    btn.dataset.val = y;
+    btn.textContent = y;
+    btn.onclick = () => {
+      ihActiveYear = y;
+      ihActiveRound = 'All';
+      document.querySelectorAll('[data-filter="year"]').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('[data-filter="round"]').forEach(p => p.classList.remove('active'));
+      document.querySelector('[data-filter="round"]').classList.add('active');
+      btn.classList.add('active');
+      renderIHDrill();
+    };
+    yearRow.appendChild(btn);
+  });
+
   renderIHDrill();
 }
 
 function renderIHDrill() {
-  const filtered = ihActiveRound === 'All' ? IH_INVESTORS : IH_INVESTORS.filter(i => i.date && i.date.slice(-4) === ihActiveRound);
+  let filtered = IH_INVESTORS;
+  if (ihActiveRound !== 'All') filtered = filtered.filter(i => i.round === ihActiveRound);
+  else if (ihActiveYear !== 'All') filtered = filtered.filter(i => i.date && i.date.slice(-4) === ihActiveYear);
   const totalAmt    = filtered.reduce((s, i) => s + i.amount, 0);
   const totalShares = filtered.reduce((s, i) => s + i.shares, 0);
 
