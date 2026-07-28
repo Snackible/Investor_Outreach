@@ -246,21 +246,38 @@ function renderCapTable() {
   function wireInput(id, field, isName) {
     const el = document.getElementById(id);
     if (!el) return;
-    el.addEventListener('input', e => {
-      if (isName) { abcInvestor.name = e.target.value || 'New Investor'; return; }
-      abcInvestor[field] = parseInt(e.target.value) || 0;
-      const pos = e.target.selectionStart;
-      renderCapTable();
-      const ni = document.getElementById(id);
-      if (ni) { ni.focus(); try { ni.setSelectionRange(pos,pos); } catch(err){} }
+    el.addEventListener('change', e => {
+      if (isName) {
+        abcInvestor.name = e.target.value || 'New Investor';
+      } else {
+        abcInvestor[field] = parseInt(e.target.value) || 0;
+        updateAbcRow();
+      }
     });
   }
+
+  function updateAbcRow() {
+    const grandTotal = CAP_TABLE_DATA.filter(sh => !sh.isNew).reduce((s, sh) => {
+      return s + (sh.ord||0) + (sh.classA||0) + sh.ccps + (sh.ccd||0);
+    }, 0) + (abcInvestor.ord||0) + (abcInvestor.classA||0) + (abcInvestor.ccps||0) + (abcInvestor.ccd||0);
+    const tot = (abcInvestor.ord||0) + (abcInvestor.classA||0) + (abcInvestor.ccps||0) + (abcInvestor.ccd||0);
+    const pct = grandTotal > 0 ? (tot / grandTotal) * 100 : 0;
+    const barWidth = Math.min(Math.round(pct * 2.4), 80);
+    const barCell = document.getElementById('abcOwnershipCell');
+    if (barCell) {
+      barCell.innerHTML = tot > 0
+        ? '<div style="display:flex;align-items:center;gap:8px;"><div style="height:4px;border-radius:2px;background:var(--accent);width:'+barWidth+'px;flex-shrink:0;"></div><span style="min-width:44px;">'+pct.toFixed(2)+'%</span></div>'
+        : '<span style="color:var(--text-tertiary);">—</span>';
+    }
+    // Also update total row
+    renderCapTable();
+  }
+
   wireInput('abcNameInput',  'name',   true);
   wireInput('abcOrdInput',   'ord',    false);
   wireInput('abcClassAInput','classA', false);
   wireInput('abcCcpsInput',  'ccps',   false);
   wireInput('abcCcdInput',   'ccd',    false);
-}
 
 /* ---- Investor History ---- */
 const IH_GROUPS = [
