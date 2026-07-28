@@ -273,8 +273,8 @@ const IH_INVESTORS = [
   { name: 'Existing investors',      group: 'Existing investors',   round: 'Pre-A',    date: '22 Jun 2023', amount: 24000000, shares: 1476, pps: 16260 },
   { name: 'New investors (FY23)',    group: 'Other angels',         round: 'Pre-A',    date: '11 Jul 2023', amount: 20000000, shares: 1229, pps: 16274 },
 ];
-
 let ihActiveRound = 'All';
+let ihActiveYear = 'All';
 let ihChartInstance = null;
 
 function ihFmt(n) {
@@ -326,7 +326,6 @@ function initInvestorHistory() {
   });
   const pillGroup = document.getElementById('ihPillGroup');
   pillGroup.innerHTML = '';
-  let ihActiveYear = 'All';
   
   const roundLabel = document.createElement('p');
   roundLabel.style.cssText = 'font-size:10px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em;margin:0 0 8px;font-weight:600;';
