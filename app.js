@@ -44,7 +44,7 @@ function initTabs() {
       btn.classList.add('active');
       const panel = document.getElementById('sub-' + sub);
       if (panel) panel.classList.add('active');
-      if (sub === 'captable') { setTimeout(renderCapTable, 10); setTimeout(renderPreMoneyTable, 10); }
+      if (sub === 'captable') { setTimeout(() => { renderCapTable(); renderPreMoneyTable(); }, 10); }
       if (sub === 'investorhistory') setTimeout(initInvestorHistory, 10);
     });
   });
@@ -598,7 +598,6 @@ async function generateInsights() {
 /* ---- Boot ---- */
 document.addEventListener('DOMContentLoaded', () => {
   initTabs();
-  renderCapTable();
-  renderPreMoneyTable();
-  fetchAllData(); // silent — powers AI Insights
+  fetchAllData();
+  setTimeout(() => { renderCapTable(); renderPreMoneyTable(); }, 50);
 });
