@@ -23,7 +23,7 @@
   <div class="sub-tabs" id="investorSubTabs">
     <button class="sub-tab active" data-sub="captable" data-main="investor">Cap Table</button>
     <button class="sub-tab" data-sub="investorhistory" data-main="investor">Funding History</button>
-    <button class="sub-tab" data-sub="aiinsights" data-main="investor">AI Insights</button>
+    <button class="sub-tab" data-sub="allotment" data-main="investor">Share Allotment</button>
   </div>
 
   <!-- Cap Table -->
@@ -158,6 +158,49 @@
     </div>
   </div>
 
+ <!-- Share Allotment Status -->
+  <div class="sub-panel" id="sub-allotment">
+    <div class="card">
+      <div class="card-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="card-title">Share Allotment Status</div>
+          <span id="allotment-count" style="font-size:10px;font-weight:600;padding:3px 8px;border-radius:999px;background:rgba(58,188,162,0.15);color:#3ABCA2;letter-spacing:.04em;">LIVE</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <select id="allotment-filter-dp" onchange="filterAllotmentTable()">
+            <option value="">All DPs</option>
+            <option value="NSDL">NSDL</option>
+            <option value="CDSL">CDSL</option>
+          </select>
+          <select id="allotment-filter-type" onchange="filterAllotmentTable()">
+            <option value="">All Security Types</option>
+          </select>
+          <select id="allotment-filter-status" onchange="filterAllotmentTable()">
+            <option value="">All Statuses</option>
+          </select>
+          <button onclick="downloadAllotmentCSV()" style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:5px 11px;border-radius:var(--radius-sm);border:1px solid var(--border);background:transparent;color:var(--text-primary);cursor:pointer;font-family:inherit;">↓ Download CSV</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table style="font-size:13px;">
+          <thead>
+            <tr>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid var(--border);">Sr. No.</th>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid var(--border);">Date</th>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid var(--border);">Type</th>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid var(--border);">Investor Name</th>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid var(--border);">DP</th>
+              <th style="text-align:right;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid var(--border);">Shares Issued</th>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid var(--border);">Status</th>
+            </tr>
+          </thead>
+          <tbody id="allotment-tbody">
+            <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-tertiary);">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
 </div><!-- end shell -->
 
