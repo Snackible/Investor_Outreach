@@ -324,25 +324,10 @@ function initInvestorHistory() {
       }
     }
   });
-
   const pillGroup = document.getElementById('ihPillGroup');
   pillGroup.innerHTML = '';
-  const years = ['All', ...new Set(IH_INVESTORS.map(i => i.date ? i.date.slice(-4) : null).filter(Boolean)).values()].sort((a,b) => a==='All'?-1:a-b);
-  years.forEach(y => {
-    const btn = document.createElement('button');
-    btn.className = 'ih-pill'+(y==='All'?' active':'');
-    btn.textContent = y;
-    btn.onclick = () => {
-      ihActiveRound = y;
-      document.querySelectorAll('.ih-pill').forEach(p => p.classList.remove('active'));
-      btn.classList.add('active');
-      renderIHDrill();
-    };
-    pillGroup.appendChild(btn);
-  });
-
   let ihActiveYear = 'All';
-
+  
   const roundLabel = document.createElement('p');
   roundLabel.style.cssText = 'font-size:10px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em;margin:0 0 8px;font-weight:600;';
   roundLabel.textContent = 'Round';
