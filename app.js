@@ -44,7 +44,7 @@ function initTabs() {
       btn.classList.add('active');
       const panel = document.getElementById('sub-' + sub);
       if (panel) panel.classList.add('active');
-      if (sub === 'captable')        setTimeout(renderCapTable, 10);
+      if (sub === 'captable') { setTimeout(renderCapTable, 10); setTimeout(renderPreMoneyTable, 10); }
       if (sub === 'investorhistory') setTimeout(initInvestorHistory, 10);
     });
   });
@@ -69,7 +69,21 @@ function fmtPct(n) {
   if (n === null || n === undefined || isNaN(n)) return '—';
   return n.toFixed(1)+'%';
 }
-
+const PRE_MONEY_DATA = [
+  { name: 'Promoters',               ord: 13441, classA: 0,    ccps: 0,    ccd: 0   },
+  { name: 'ESOP',                    ord: 1403,  classA: 0,    ccps: 0,    ccd: 0   },
+  { name: 'Other Early Investors',   ord: 6274,  classA: 262,  ccps: 108,  ccd: 0   },
+  { name: 'MA Group',                ord: 93,    classA: 1811, ccps: 568,  ccd: 0   },
+  { name: '1Crowd Fund',             ord: 0,     classA: 1998, ccps: 307,  ccd: 0   },
+  { name: '1Crowd Angels',           ord: 0,     classA: 2204, ccps: 940,  ccd: 0   },
+  { name: 'Zeva CCD',                ord: 0,     classA: 0,    ccps: 0,    ccd: 666 },
+  { name: 'OIP Group',               ord: 0,     classA: 974,  ccps: 0,    ccd: 0   },
+  { name: 'Jito Group',              ord: 0,     classA: 540,  ccps: 6,    ccd: 0   },
+  { name: 'Desai Brothers Ltd',      ord: 0,     classA: 1356, ccps: 447,  ccd: 0   },
+  { name: 'Other Investors Group I', ord: 0,     classA: 1215, ccps: 92,   ccd: 0   },
+  { name: 'Other Investors Group II',ord: 11,    classA: 2161, ccps: 1026, ccd: 0   },
+  { name: 'Deepak Agarwal (Bikaji)', ord: 0,     classA: 0,    ccps: 2457, ccd: 0   },
+];
 /* ---- Cap Table ---- */
 const CAP_TABLE_DATA = [
   { name: 'Promoters',               ord: 13441, classA: 0,    ccps: 0,    ccd: 0   },
@@ -90,7 +104,67 @@ const CAP_TABLE_DATA = [
 ];
 
 let abcInvestor = { name: 'ABC Investor', ord: 0, classA: 0, ccps: 0, ccd: 0 };
+function downloadPreMoneyCSV() {
+  const grand = PRE_MONEY_DATA.reduce((s,sh) => s+(sh.ord||0)+(sh.classA||0)+(sh.ccps||0)+(sh.ccd||0), 0);
+  const rows = [['Shareholder','Ord. Equity','Class A','CCPS','CCD','Total Shares','Ownership %']];
+  PRE_MONEY_DATA.forEach(sh => {
+    const tot = (sh.ord||0)+(sh.classA||0)+(sh.ccps||0)+(sh.ccd||0);
+    rows.push([sh.name, sh.ord||0, sh.classA||0, sh.ccps||0, sh.ccd||0, tot, (tot/grand*100).toFixed(2)+'%']);
+  });
+  const totals = ['Total',
+    PRE_MONEY_DATA.reduce((s,sh)=>s+(sh.ord||0),0),
+    PRE_MONEY_DATA.reduce((s,sh)=>s+(sh.classA||0),0),
+    PRE_MONEY_DATA.reduce((s,sh)=>s+(sh.ccps||0),0),
+    PRE_MONEY_DATA.reduce((s,sh)=>s+(sh.ccd||0),0),
+    grand, '100.00%'];
+  rows.push(totals);
+  const csv = rows.map(r=>r.map(v=>'"'+v+'"').join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download='snackible_premoney_cap_table.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
 
+function renderPreMoneyTable() {
+  const grand = PRE_MONEY_DATA.reduce((s,sh) => s+(sh.ord||0)+(sh.classA||0)+(sh.ccps||0)+(sh.ccd||0), 0);
+  const tbody = document.getElementById('preMoneyTableBody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  PRE_MONEY_DATA.forEach(sh => {
+    const tot = (sh.ord||0)+(sh.classA||0)+(sh.ccps||0)+(sh.ccd||0);
+    const pct = grand > 0 ? (tot/grand)*100 : 0;
+    const barWidth = Math.min(Math.round(pct*2.4), 80);
+    const td = (content, extra) => '<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);'+(extra||'')+'">'+content+'</td>';
+    const barHtml = tot > 0
+      ? '<div style="display:flex;align-items:center;gap:8px;"><div style="height:4px;border-radius:2px;background:#FBAE25;width:'+barWidth+'px;flex-shrink:0;"></div><span style="min-width:44px;font-size:12px;">'+pct.toFixed(2)+'%</span></div>'
+      : '<span style="color:var(--text-tertiary);">—</span>';
+    const tr = document.createElement('tr');
+    tr.innerHTML = td(sh.name, 'text-align:left;')
+      + td(sh.ord > 0 ? sh.ord.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
+      + td(sh.classA > 0 ? sh.classA.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
+      + td(sh.ccps > 0 ? sh.ccps.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
+      + td(sh.ccd > 0 ? sh.ccd.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
+      + td(tot.toLocaleString(), 'text-align:right;color:var(--text-secondary);')
+      + td(barHtml, 'text-align:left;');
+    tbody.appendChild(tr);
+  });
+  // Totals row
+  const totalOrd   = PRE_MONEY_DATA.reduce((s,sh)=>s+(sh.ord||0),0);
+  const totalClaA  = PRE_MONEY_DATA.reduce((s,sh)=>s+(sh.classA||0),0);
+  const totalCcps  = PRE_MONEY_DATA.reduce((s,sh)=>s+(sh.ccps||0),0);
+  const totalCcd   = PRE_MONEY_DATA.reduce((s,sh)=>s+(sh.ccd||0),0);
+  const tr = document.createElement('tr');
+  tr.className = 'group-total';
+  tr.innerHTML = '<td style="padding:9px 12px;text-align:left;">Total</td>'
+    + '<td style="padding:9px 12px;text-align:right;">'+totalOrd.toLocaleString()+'</td>'
+    + '<td style="padding:9px 12px;text-align:right;">'+totalClaA.toLocaleString()+'</td>'
+    + '<td style="padding:9px 12px;text-align:right;">'+totalCcps.toLocaleString()+'</td>'
+    + '<td style="padding:9px 12px;text-align:right;">'+totalCcd.toLocaleString()+'</td>'
+    + '<td style="padding:9px 12px;text-align:right;">'+grand.toLocaleString()+'</td>'
+    + '<td style="padding:9px 12px;text-align:left;"><span style="min-width:44px;display:inline-block;">100.00%</span></td>';
+  tbody.appendChild(tr);
+}
 function downloadCapTableCSV() {
   const fixed = CAP_TABLE_DATA.filter(sh => !sh.isNew);
   const all   = [...fixed, { ...abcInvestor, isNew: true }];
@@ -509,5 +583,6 @@ async function generateInsights() {
 document.addEventListener('DOMContentLoaded', () => {
   initTabs();
   renderCapTable();
+  renderPreMoneyTable();
   fetchAllData(); // silent — powers AI Insights
 });
