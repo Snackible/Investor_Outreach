@@ -265,7 +265,7 @@ function renderCapTable() {
   wireInput('abcClassAInput','classA', false);
   wireInput('abcCcpsInput',  'ccps',   false);
   wireInput('abcCcdInput',   'ccd',    false);
-
+}
 /* ---- Investor History ---- */
 const IH_GROUPS = [
   { label: 'Nibhrant Shah & Family', color: '#3ABCA2', data: [0.4, 0.2, 0, 0, 0, 0, 0] },
