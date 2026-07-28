@@ -30,7 +30,42 @@
   <div class="sub-panel active" id="sub-captable">
     <div class="card">
       <div class="card-header">
-        <div class="card-title">Post money cap table</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="card-title">Pre money cap table</div>
+          <span style="font-size:10px;font-weight:600;padding:3px 8px;border-radius:999px;background:rgba(251,174,37,0.15);color:#FBAE25;letter-spacing:.04em;">PRE MONEY</span>
+        </div>
+        <button onclick="downloadPreMoneyCSV()" style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:5px 11px;border-radius:var(--radius-sm);border:1px solid var(--border);background:transparent;color:var(--text-primary);cursor:pointer;font-family:inherit;">↓ Download CSV</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="preMoneyTable" style="font-size:13px;">
+          <thead>
+            <tr>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid var(--border);width:28%;">Shareholder</th>
+              <th style="text-align:right;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid var(--border);">Ord. Equity</th>
+              <th style="text-align:right;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid var(--border);">Class A</th>
+              <th style="text-align:right;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid var(--border);">CCPS</th>
+              <th style="text-align:right;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid var(--border);">CCD</th>
+              <th style="text-align:right;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid var(--border);">Total Shares</th>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:0.03em;border-bottom:1px solid var(--border);">Ownership</th>
+            </tr>
+          </thead>
+          <tbody id="preMoneyTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:12px;margin:4px 0 20px;">
+      <div style="flex:1;height:1px;background:rgba(255,255,255,0.06);"></div>
+      <span style="font-size:10px;color:var(--text-tertiary);font-weight:600;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;">Post money cap table</span>
+      <div style="flex:1;height:1px;background:rgba(255,255,255,0.06);"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="card-title">Post money cap table</div>
+          <span style="font-size:10px;font-weight:600;padding:3px 8px;border-radius:999px;background:rgba(58,188,162,0.15);color:#3ABCA2;letter-spacing:.04em;">POST MONEY</span>
+        </div>
         <div style="display:flex;align-items:center;gap:10px;">
           <div style="font-size:12px;color:var(--text-tertiary);">Edit any field on the new investor row</div>
           <button onclick="downloadCapTableCSV()" style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:5px 11px;border-radius:var(--radius-sm);border:1px solid var(--border);background:transparent;color:var(--text-primary);cursor:pointer;font-family:inherit;">
