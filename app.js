@@ -259,9 +259,6 @@ function renderCapTable() {
   function updateAbcRow() {
     renderCapTable();
   }
-    // Also update total row
-    renderCapTable();
-  }
 
   wireInput('abcNameInput',  'name',   true);
   wireInput('abcOrdInput',   'ord',    false);
