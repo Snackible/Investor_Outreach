@@ -99,7 +99,6 @@ const CAP_TABLE_DATA = [
   { name: 'Other Investors Group I', ord: 0,     classA: 1215, ccps: 154,  ccd: 0   },
   { name: 'Other Investors Group II',ord: 11,    classA: 2161, ccps: 6139, ccd: 0   },
   { name: 'Deepak Agarwal (Bikaji)', ord: 0,     classA: 0,    ccps: 4261, ccd: 0   },
-  { name: 'Prajwal',                 ord: 0,     classA: 0,    ccps: 2630, ccd: 0   },
   { name: 'ABC Investor',            ord: 0,     classA: 0,    ccps: 0,    ccd: 0,  isNew: true },
 ];
 
