@@ -16,6 +16,7 @@ function initTabs() {
       if (sub === 'investorhistory') setTimeout(initInvestorHistory, 10);
        if (sub === 'allotment') loadAllotmentStatus();
       if (sub === 'investorpivot') loadInvestorPivot();
+      if (sub === 'bridgeround') loadBridgeRound();
     });
   });
 }
@@ -783,6 +784,158 @@ function downloadPivotCSV() {
   const a = document.createElement('a'); a.href = 'data:text/csv,' + encodeURIComponent(csv);
   a.download = 'snackible_investor_pivot.csv'; a.click();
 }
+/* ---- Bridge Round ---- */
+let bridgeData = [];
+let bridgeLoaded = false;
+
+function loadBridgeRound() {
+  if (bridgeLoaded) { renderBridgeRound(); return; }
+  fetch(APPS_SCRIPT_URL + '?action=getInvestorPivotData')
+    .then(r => r.json())
+    .then(json => {
+      const all = json.data || [];
+      bridgeData = all.filter(r => r.roundStatus && r.roundStatus.toLowerCase() === 'ongoing');
+      bridgeLoaded = true;
+      renderBridgeRound();
+    })
+    .catch(() => {
+      document.getElementById('br-tbody').innerHTML = '<tr><td colspan="4" style="text-align:center;padding:40px;color:#E35C25;">Failed to load data.</td></tr>';
+    });
+}
+
+function brFmt(n) {
+  if (!n) return '—';
+  if (n >= 10000000) return '₹' + (n/10000000).toFixed(2) + ' Cr';
+  if (n >= 100000)   return '₹' + (n/100000).toFixed(1) + 'L';
+  return '₹' + Math.round(n).toLocaleString('en-IN');
+}
+
+function renderBridgeRound() {
+  const data = bridgeData;
+  const total = data.reduce((s, r) => s + (parseFloat(String(r.investment).replace(/[₹,]/g,'')) || 0), 0);
+  const target = 60000000;
+
+  // Deduplicate by name for unique investor count
+  const uniqueNames = [...new Set(data.map(r => r.name))];
+  const byInvestor = {};
+  data.forEach(r => {
+    const inv = parseFloat(String(r.investment).replace(/[₹,]/g,'')) || 0;
+    const sh = parseFloat(r.shares) || 0;
+    if (!byInvestor[r.name]) byInvestor[r.name] = {name: r.name, segment: r.segment, shares: 0, investment: 0};
+    byInvestor[r.name].shares += sh;
+    byInvestor[r.name].investment += inv;
+  });
+  const investors = Object.values(byInvestor).sort((a,b) => b.investment - a.investment);
+  const avgCheque = total / investors.length;
+  const maxInv = investors[0];
+
+  document.getElementById('br-total').textContent = brFmt(total);
+  document.getElementById('br-count').textContent = investors.length;
+  document.getElementById('br-avg').textContent = brFmt(avgCheque);
+  document.getElementById('br-max').textContent = brFmt(maxInv.investment);
+  document.getElementById('br-max-name').textContent = maxInv.name;
+  document.getElementById('br-progress-label').textContent = brFmt(total);
+  document.getElementById('br-progress-bar').style.width = Math.min((total / target) * 100, 100) + '%';
+  document.getElementById('br-progress-sub').textContent = `${((total/target)*100).toFixed(0)}% of ₹6 Cr target · ₹${((total-target)/100000).toFixed(1)}L above target`;
+
+  const bands = [
+    {label:'₹0–5L',   min:0,       max:500000},
+    {label:'₹5–10L',  min:500000,  max:1000000},
+    {label:'₹10–25L', min:1000000, max:2500000},
+    {label:'₹25L+',   min:2500000, max:Infinity},
+  ];
+  const colors = ['#3ABCA2','#3ABCA2','#FBAE25','#E35C25'];
+  const maxCount = Math.max(...bands.map(b => investors.filter(i => i.investment >= b.min && i.investment < b.max).length));
+  document.getElementById('br-distribution').innerHTML = bands.map((b,i) => {
+    const count = investors.filter(inv => inv.investment >= b.min && inv.investment < b.max).length;
+    const w = maxCount > 0 ? Math.round((count/maxCount)*100) : 0;
+    return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:11px;">
+      <span style="width:60px;color:var(--text-tertiary);flex-shrink:0;">${b.label}</span>
+      <div style="flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,0.06);overflow:hidden;">
+        <div style="width:${w}%;height:100%;background:${colors[i]};border-radius:3px;"></div>
+      </div>
+      <span style="color:var(--text-secondary);width:24px;text-align:right;">${count}</span>
+    </div>`;
+  }).join('');
+
+  const segments = {};
+  investors.forEach(inv => {
+    const seg = inv.segment || 'Other';
+    if (!segments[seg]) segments[seg] = {count:0, investment:0};
+    segments[seg].count += 1;
+    segments[seg].investment += inv.investment;
+  });
+  const segColors = ['#3ABCA2','#FBAE25','#E35C25','#5DCAA5','#2a78d6','#85B7EB'];
+  const segEntries = Object.entries(segments).sort((a,b) => b[1].investment - a[1].investment);
+  const canvas = document.getElementById('br-donut');
+  const ctx = canvas.getContext('2d');
+  let startAngle = -Math.PI/2;
+  const cx = 60, cy = 60, r = 45, inner = 28;
+  ctx.clearRect(0,0,120,120);
+  segEntries.forEach(([seg,vals],i) => {
+    const slice = (vals.investment/total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r,startAngle,startAngle+slice);
+    ctx.closePath();
+    ctx.fillStyle = segColors[i % segColors.length];
+    ctx.fill();
+    startAngle += slice;
+  });
+  ctx.beginPath();
+  ctx.arc(cx,cy,inner,0,Math.PI*2);
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg-1') || '#111722';
+  ctx.fill();
+  ctx.fillStyle = '#F2F4F7';
+  ctx.font = 'bold 13px Inter';
+  ctx.textAlign = 'center';
+  ctx.fillText(investors.length, cx, cy+2);
+  ctx.font = '9px Inter';
+  ctx.fillStyle = '#667085';
+  ctx.fillText('investors', cx, cy+13);
+
+  document.getElementById('br-legend').innerHTML = segEntries.map(([seg,vals],i) =>
+    `<div style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-secondary);margin-bottom:7px;">
+      <span style="width:9px;height:9px;border-radius:2px;background:${segColors[i%segColors.length]};flex-shrink:0;display:inline-block;"></span>
+      <span>${seg}</span>
+      <span style="margin-left:auto;padding-left:10px;color:var(--text-primary);font-weight:500;">${brFmt(vals.investment)}</span>
+    </div>`
+  ).join('');
+
+  const tbody = document.getElementById('br-tbody');
+  tbody.innerHTML = investors.map(inv => {
+    const pct = total > 0 ? (inv.investment/total*100) : 0;
+    const barW = Math.round(pct * 2.5);
+    return `<tr>
+      <td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);color:var(--text-primary);font-weight:500;">${inv.name}</td>
+      <td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;color:var(--text-secondary);font-variant-numeric:tabular-nums;">${Math.round(inv.shares).toLocaleString('en-IN')}</td>
+      <td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;color:var(--text-secondary);font-variant-numeric:tabular-nums;">${brFmt(inv.investment)}</td>
+      <td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="height:4px;border-radius:2px;background:#3ABCA2;width:${barW}px;flex-shrink:0;"></div>
+          <span style="font-size:12px;color:var(--text-secondary);">${pct.toFixed(1)}%</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function downloadBridgeCSV() {
+  const byInvestor = {};
+  bridgeData.forEach(r => {
+    const inv = parseFloat(String(r.investment).replace(/[₹,]/g,'')) || 0;
+    if (!byInvestor[r.name]) byInvestor[r.name] = {name:r.name, segment:r.segment||'', shares:0, investment:0};
+    byInvestor[r.name].shares += parseFloat(r.shares)||0;
+    byInvestor[r.name].investment += inv;
+  });
+  const rows = Object.values(byInvestor).sort((a,b)=>b.investment-a.investment);
+  const total = rows.reduce((s,r)=>s+r.investment,0);
+  const headers = ['Investor','Segment','Shares','Investment','% of Round'];
+  const csv = [headers, ...rows.map(r=>[r.name,r.segment,Math.round(r.shares),brFmt(r.investment),(r.investment/total*100).toFixed(2)+'%'])].map(r=>r.map(v=>'"'+v+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv,'+encodeURIComponent(csv);
+  a.download='bridge_round_investors.csv';a.click();
+}
+
 /* ---- Boot ---- */
 
 document.addEventListener('DOMContentLoaded', () => {
