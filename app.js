@@ -627,7 +627,7 @@ function renderPivot() {
       const investors = {};
       rows.forEach(r => { if (!investors[r.name]) investors[r.name] = []; investors[r.name].push(r); });
       const invCount = Object.keys(investors).length;
-      html += `<tr style="background:rgba(255,255,255,0.03);cursor:pointer;" onclick="togglePivotGroup('${grp.replace(/'/g,"\\'")}')">`;
+      html += `<tr class="pv-toggle-row" data-key="${encodeURIComponent(grp)}" style="background:rgba(255,255,255,0.03);cursor:pointer;">`;
       html += pvTdL(`<span style="font-size:11px;margin-right:6px;color:var(--text-tertiary);">${isExp ? '▼' : '▶'}</span><span style="font-weight:600;color:var(--text-primary);">${grp}</span><span style="font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(58,188,162,0.15);color:#3ABCA2;margin-left:8px;">${invCount}</span>`);
       if (pivotCols.shares) html += pvTd(gShares.toLocaleString('en-IN'), 'color:var(--text-primary);font-weight:600;');
       if (pivotCols.pct) html += pvTd(gPct + '%', 'color:var(--text-primary);font-weight:600;');
@@ -644,7 +644,7 @@ function renderPivot() {
           const iShares = invRows.reduce((s,r) => s+r.shares, 0);
           const iPct = grandTotalShares > 0 ? (iShares / grandTotalShares * 100).toFixed(2) : '0.00';
           const isInvExp = pivotExpanded[grp + '||' + inv];
-          html += `<tr style="cursor:pointer;" onclick="togglePivotGroup('${(grp+'||'+inv).replace(/'/g,"\\'")}')">`;
+          html += `<tr class="pv-toggle-row" data-key="${encodeURIComponent(grp+'||'+inv)}" style="cursor:pointer;">`;
           html += pvTdL(`<span style="padding-left:20px;"></span><span style="font-size:10px;margin-right:6px;color:var(--text-tertiary);">${isInvExp ? '▼' : '▶'}</span>${inv}`, 'color:var(--text-primary);');
           if (pivotCols.shares) html += pvTd(iShares.toLocaleString('en-IN'));
           if (pivotCols.pct) html += pvTd(iPct + '%');
@@ -677,7 +677,7 @@ function renderPivot() {
       const iShares = rows.reduce((s,r) => s+r.shares, 0);
       const iPct = grandTotalShares > 0 ? (iShares / grandTotalShares * 100).toFixed(2) : '0.00';
       const isExp = pivotExpanded['inv||' + inv];
-      html += `<tr style="cursor:pointer;" onclick="togglePivotGroup('inv||${inv.replace(/'/g,"\\'")}')">`;
+      html += `<tr class="pv-toggle-row" data-key="${encodeURIComponent('inv||'+inv)}" style="cursor:pointer;">`;
       html += pvTdL(`<span style="font-size:11px;margin-right:6px;color:var(--text-tertiary);">${isExp ? '▼' : '▶'}</span><span style="font-weight:600;color:var(--text-primary);">${inv}</span><span style="font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,0.06);color:var(--text-tertiary);margin-left:8px;">${rows[0].group}</span>`);
       if (pivotCols.shares) html += pvTd(iShares.toLocaleString('en-IN'), 'color:var(--text-primary);font-weight:600;');
       if (pivotCols.pct) html += pvTd(iPct + '%', 'color:var(--text-primary);font-weight:600;');
@@ -708,7 +708,7 @@ function renderPivot() {
       const kPct = grandTotalShares > 0 ? (kShares / grandTotalShares * 100).toFixed(2) : '0.00';
       const isExp = pivotExpanded['bucket||' + k];
       const invCount = new Set(rows.map(r => r.name)).size;
-      html += `<tr style="background:rgba(255,255,255,0.03);cursor:pointer;" onclick="togglePivotGroup('bucket||${k.replace(/'/g,"\\'")}')">`;
+      html += `<tr class="pv-toggle-row" data-key="${encodeURIComponent('bucket||'+k)}" style="background:rgba(255,255,255,0.03);cursor:pointer;">`;
       html += pvTdL(`<span style="font-size:11px;margin-right:6px;color:var(--text-tertiary);">${isExp ? '▼' : '▶'}</span><span style="font-weight:600;color:var(--text-primary);">${k}</span><span style="font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(58,188,162,0.15);color:#3ABCA2;margin-left:8px;">${invCount} investors</span>`);
       if (pivotCols.shares) html += pvTd(kShares.toLocaleString('en-IN'), 'color:var(--text-primary);font-weight:600;');
       if (pivotCols.pct) html += pvTd(kPct + '%', 'color:var(--text-primary);font-weight:600;');
@@ -746,6 +746,9 @@ function renderPivot() {
   html += '</tr>';
 
   tbody.innerHTML = html;
+   document.querySelectorAll('.pv-toggle-row').forEach(row => {
+    row.addEventListener('click', () => togglePivotGroup(decodeURIComponent(row.dataset.key)));
+  });
   document.getElementById('pv-footer').textContent = `${data.length} rows · ${new Set(data.map(r=>r.name)).size} investors · live from Investor SFT`;
 }
 
