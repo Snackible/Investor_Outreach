@@ -660,7 +660,13 @@ function getFilteredPivotData() {
 
 function pvAggregate(rows, valSpec) {
   if (!rows.length) return null;
-  if (valSpec.agg === 'count') return new Set(rows.map(r => r.name)).size;
+  if (valSpec.agg === 'count') {
+    if (valSpec.field === 'sharePrice') {
+      const prices = [...new Set(rows.map(r => r.sharePrice).filter(v => v > 0))].sort((a,b) => a-b);
+      return prices.length === 1 ? '₹' + prices[0].toLocaleString('en-IN') : prices.length + ' (₹' + prices.map(p => p.toLocaleString('en-IN')).join(' · ₹') + ')';
+    }
+    return new Set(rows.map(r => r.name)).size;
+  }
   const vals = rows.map(r => r[valSpec.field]).filter(v => v != null && !isNaN(v));
   if (!vals.length) return null;
   if (valSpec.agg === 'sum') return vals.reduce((a,b) => a+b, 0);
@@ -672,8 +678,8 @@ function pvAggregate(rows, valSpec) {
 
 function pvFmt(v, valSpec) {
   if (v == null) return '—';
-  if (valSpec.agg === 'count') return v.toString();
-  const f = PV_FIELDS[valSpec.field].fmt;
+  if (valSpec.agg === 'count') return typeof v === 'string' ? v : v.toString();
+const f = PV_FIELDS[valSpec.field].fmt;
   return f ? f(v) : v.toString();
 }
 
