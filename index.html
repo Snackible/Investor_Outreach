@@ -224,10 +224,16 @@
         <span style="font-size:10px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.05em;">Row grouping</span>
         <div style="display:flex;gap:3px;background:var(--bg-1);border:1px solid var(--border);border-radius:var(--radius-sm);padding:3px;">
           <button class="pv-mode-btn active" data-mode="group" onclick="setPivotMode('group',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;background:var(--bg-3);color:var(--text-primary);">Group</button>
-          <button class="pv-mode-btn" data-mode="investor" onclick="setPivotMode('investor',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;background:transparent;color:var(--text-secondary);">Investor</button>
           <button class="pv-mode-btn" data-mode="type" onclick="setPivotMode('type',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;background:transparent;color:var(--text-secondary);">Type</button>
           <button class="pv-mode-btn" data-mode="segment" onclick="setPivotMode('segment',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;background:transparent;color:var(--text-secondary);">Segment</button>
         </div>
+        <span style="width:1px;height:20px;background:var(--border);margin:0 4px;"></span>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:11px;color:var(--text-primary);font-weight:500;">
+          <input type="checkbox" id="pv-expand-all" onchange="togglePivotExpandAll(this.checked)" style="width:32px;height:18px;-webkit-appearance:none;appearance:none;background:var(--bg-2);border-radius:999px;position:relative;cursor:pointer;transition:background 150ms ease;outline:none;border:1px solid var(--border);">
+          <span>Expand all groups</span>
+        </label>
+        <style>#pv-expand-all:checked{background:#3ABCA2!important;border-color:#3ABCA2!important;}#pv-expand-all::before{content:'';width:12px;height:12px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;transition:left 150ms ease;}#pv-expand-all:checked::before{left:16px;}</style>
+        <span style="width:1px;height:20px;background:var(--border);margin:0 4px;"></span>
         <span style="font-size:10px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.05em;margin-left:8px;">Columns</span>
         <button class="pv-col-btn active" data-col="shares" onclick="togglePivotCol('shares',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--border);cursor:pointer;font-family:inherit;background:rgba(58,188,162,0.15);color:#3ABCA2;">Shares</button>
         <button class="pv-col-btn active" data-col="pct" onclick="togglePivotCol('pct',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--border);cursor:pointer;font-family:inherit;background:rgba(58,188,162,0.15);color:#3ABCA2;">Ownership %</button>
