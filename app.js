@@ -115,8 +115,7 @@ function renderPreMoneyTable() {
       + td(sh.classA > 0 ? sh.classA.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
       + td(sh.ccps > 0 ? sh.ccps.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
       + td(sh.ccd > 0 ? sh.ccd.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
-      + td(sh.esop > 0 ? sh.esop.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
-      + td(sh.total.toLocaleString(), 'text-align:right;color:var(--text-secondary);')
+      + td(tot.toLocaleString(), 'text-align:right;color:var(--text-secondary);')
       + td(barHtml, 'text-align:left;');
     tbody.appendChild(tr);
   });
@@ -986,6 +985,7 @@ function renderPostMoneyTable(data) {
       + td(sh.classA > 0 ? sh.classA.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
       + td(sh.ccps > 0 ? sh.ccps.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
       + td(sh.ccd > 0 ? sh.ccd.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
+      + td(sh.esop > 0 ? sh.esop.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
       + td(sh.total.toLocaleString(), 'text-align:right;color:var(--text-secondary);')
       + td(barHtml, 'text-align:left;');
     tbody.appendChild(tr);
