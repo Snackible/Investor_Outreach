@@ -238,43 +238,13 @@ function renderCapTable() {
   wireInput('abcCcdInput',   'ccd',    false);
 }
 /* ---- Investor History ---- */
-const IH_GROUPS = [
-  { label: 'Nibhrant Shah & Family', color: '#3ABCA2', data: [0.4, 0.2, 0, 0, 0, 0, 0] },
-  { label: 'Other angels',           color: '#5DCAA5', data: [0, 0.85, 1.59, 2.87, 2.65, 2.76, 2.0] },
-  { label: '1Crowd Fund & Angels',   color: '#2a78d6', data: [0, 0, 0, 2.73, 1.66, 2.02, 0] },
-  { label: 'Mumbai Angels (MAVM)',   color: '#85B7EB', data: [0, 0, 0, 1.46, 0.19, 1.02, 0] },
-  { label: 'Desai Brothers',         color: '#FBAE25', data: [0, 0, 0, 0, 1.5, 0, 0] },
-  { label: 'Bikaji FO',              color: '#E35C25', data: [0, 0, 0, 0, 0, 4.0, 2.5] },
-  { label: 'Existing investors',     color: '#9FE1CB', data: [0, 0, 0, 0, 0, 0, 2.4] },
-];
-const IH_ROUND_LABELS = ['Pre-seed\n2015','Seed\n2016','Angel 1\n2017','Angel 2\n2018','Angel 3\n2020','Pre-A\n2022','Pre-A\n2023'];
+// Live from Apps Script
+let IH_INVESTORS = [];
+let IH_GROUPS = [];
+let IH_ROUND_LABELS = [];
+let ihLoaded = false;
 
-const IH_INVESTORS = [
-  { name: 'Nibhrant Shah & Family',  group: 'Early investors',      round: 'Pre-seed', date: 'Mar 2015',    amount: 4000000,  shares: 3125, pps: 1280 },
-  { name: 'Nibhrant Shah & Family',  group: 'Early investors',      round: 'Seed',     date: 'Oct 2016',    amount: 2000000,  shares: 146,  pps: 13699 },
-  { name: 'Anandbir Singh',          group: 'Early investors',      round: 'Seed',     date: 'Oct 2016',    amount: 316625,   shares: 149,  pps: 2124 },
-  { name: 'Dhimaan Shah',            group: 'Early investors',      round: 'Seed',     date: 'Oct 2016',    amount: 295932,   shares: 39,   pps: 7588 },
-  { name: 'Darshan Shah',            group: 'Early investors',      round: 'Seed',     date: 'Oct 2016',    amount: 1487248,  shares: 196,  pps: 7588 },
-  { name: 'Other early angels',      group: 'Early investors',      round: 'Angel 1',  date: 'Mar 2017',    amount: 15900000, shares: 1109, pps: 14337 },
-  { name: '1Crowd Fund',             group: '1Crowd Fund & Angels', round: 'Angel 2',  date: '08 Aug 2018', amount: 12996162, shares: 1266, pps: 10266 },
-  { name: '1Crowd Angels',           group: '1Crowd Fund & Angels', round: 'Angel 2',  date: '21 Sep 2018', amount: 14316234, shares: 1046, pps: 13686 },
-  { name: 'Akshay Chudasama (MAVM)', group: 'MAVM Angels',          round: 'Angel 2',  date: '11 Jul 2018', amount: 9225786,  shares: 899,  pps: 10262 },
-  { name: 'Other MAVM angels',       group: 'MAVM Angels',          round: 'Angel 2',  date: '07 Oct 2018', amount: 5474214,  shares: 561,  pps: 9758  },
-  { name: 'Other angels',            group: 'Other angels',         round: 'Angel 2',  date: '07 Oct 2018', amount: 28700000, shares: 2184, pps: 13141 },
-  { name: '1Crowd Fund',             group: '1Crowd Fund & Angels', round: 'Angel 3',  date: '09 Dec 2020', amount: 8096652,  shares: 732,  pps: 11060 },
-  { name: '1Crowd Angels',           group: '1Crowd Fund & Angels', round: 'Angel 3',  date: '09 Dec 2020', amount: 8603219,  shares: 634,  pps: 13570 },
-  { name: 'Desai Brothers Limited',  group: 'Desai Brothers',       round: 'Angel 3',  date: '29 May 2021', amount: 14998716, shares: 1356, pps: 11062 },
-  { name: 'JITO Group',              group: 'MAVM Angels',          round: 'Angel 3',  date: '28 Jan 2021', amount: 6070590,  shares: 546,  pps: 11118 },
-  { name: 'Other angels',            group: 'Other angels',         round: 'Angel 3',  date: '07 Sep 2020', amount: 26500000, shares: 2400, pps: 11042 },
-  { name: 'Deepak Agarwal (Bikaji)', group: 'Bikaji FO',            round: 'Pre-A',    date: '24 Mar 2023', amount: 39987675, shares: 2457, pps: 16275 },
-  { name: '1Crowd Fund & Angels',    group: '1Crowd Fund & Angels', round: 'Pre-A',    date: '16 Dec 2021', amount: 20200000, shares: 1242, pps: 16264 },
-  { name: 'MAVM Angels',             group: 'MAVM Angels',          round: 'Pre-A',    date: '13 Apr 2022', amount: 10200000, shares: 627,  pps: 16267 },
-  { name: 'OIP Group',               group: 'Other angels',         round: 'Pre-A',    date: '05 May 2019', amount: 9996162,  shares: 974,  pps: 10263 },
-  { name: 'Other angels',            group: 'Other angels',         round: 'Pre-A',    date: '04 Nov 2022', amount: 17600000, shares: 1082, pps: 16267 },
-  { name: 'Deepak Agarwal (Bikaji)', group: 'Bikaji FO',            round: 'Pre-A',    date: '11 Jul 2023', amount: 24998400, shares: 1536, pps: 16275 },
-  { name: 'Existing investors',      group: 'Existing investors',   round: 'Pre-A',    date: '22 Jun 2023', amount: 24000000, shares: 1476, pps: 16260 },
-  { name: 'New investors (FY23)',    group: 'Other angels',         round: 'Pre-A',    date: '11 Jul 2023', amount: 20000000, shares: 1229, pps: 16274 },
-];
+const IH_PALETTE = ['#3ABCA2','#FBAE25','#E35C25','#5DCAA5','#2a78d6','#85B7EB','#9FE1CB','#F7C05C','#EC7A47','#4DA6E8','#B0D970','#C77BE0','#7ED9C6','#FFB84D','#A2C9FF','#FF8FA3','#82D8A6','#D4B4F0','#F5A97F','#6BC4B8','#E8A4C9','#9BD8E1'];
 let ihActiveRound = 'All';
 let ihActiveYear = 'All';
 let ihChartInstance = null;
@@ -294,6 +264,53 @@ const dataLabelPlugin = {
 Chart.register(dataLabelPlugin);
 
 function initInvestorHistory() {
+  if (ihLoaded) { drawInvestorHistory(); return; }
+  fetch(APPS_SCRIPT_URL + '?action=getFundingHistoryData')
+    .then(r => r.json())
+    .then(json => {
+      const raw = (json.data || []);
+      IH_INVESTORS = raw.map(r => ({
+        name: r.name,
+        group: r.group,
+        round: r.round,
+        date: r.date,
+        year: r.year ? String(r.year) : '',
+        amount: r.investment,
+        shares: r.shares,
+        pps: r.sharePrice
+      }));
+
+      // Rounds sorted by earliest date
+      const roundDates = {};
+      raw.forEach(r => {
+        if (!r.round) return;
+        const t = r.date ? new Date(r.date).getTime() : Infinity;
+        if (!roundDates[r.round] || t < roundDates[r.round]) roundDates[r.round] = t;
+      });
+      IH_ROUND_LABELS = Object.keys(roundDates).sort((a,b) => roundDates[a] - roundDates[b]);
+
+      // Groups sorted by total investment desc
+      const groupTotals = {};
+      raw.forEach(r => { groupTotals[r.group] = (groupTotals[r.group]||0) + r.investment; });
+      const sortedGroups = Object.keys(groupTotals).sort((a,b) => groupTotals[b] - groupTotals[a]);
+      IH_GROUPS = sortedGroups.map((g, i) => {
+        const data = IH_ROUND_LABELS.map(rnd => {
+          const sum = raw.filter(r => r.group === g && r.round === rnd).reduce((s,r) => s + r.investment, 0);
+          return +(sum / 10000000).toFixed(2);
+        });
+        return { label: g, color: IH_PALETTE[i % IH_PALETTE.length], data };
+      });
+
+      ihLoaded = true;
+      drawInvestorHistory();
+    })
+    .catch(() => {
+      const legend = document.getElementById('ihStackLegend');
+      if (legend) legend.innerHTML = '<span style="color:#E35C25;font-size:12px;">Failed to load funding history.</span>';
+    });
+}
+
+function drawInvestorHistory() {
   const legend = document.getElementById('ihStackLegend');
   legend.innerHTML = '';
   IH_GROUPS.forEach(g => {
@@ -321,14 +338,15 @@ function initInvestorHistory() {
         dataLabelPlugin: false
       },
       scales: {
-        x: { stacked: true, grid: { display: false }, ticks: { color: '#9AA4B2', font: { size: 10 }, maxRotation: 0 } },
+        x: { stacked: true, grid: { display: false }, ticks: { color: '#9AA4B2', font: { size: 10 }, maxRotation: 30, minRotation: 0, autoSkip: false } },
         y: { stacked: true, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#9AA4B2', callback: v => '₹' + v + 'Cr' } }
       }
     }
   });
+
   const pillGroup = document.getElementById('ihPillGroup');
   pillGroup.innerHTML = '';
-  
+
   const roundLabel = document.createElement('p');
   roundLabel.style.cssText = 'font-size:10px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em;margin:0 0 8px;font-weight:600;';
   roundLabel.textContent = 'Round';
@@ -338,7 +356,7 @@ function initInvestorHistory() {
   roundRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;';
   pillGroup.appendChild(roundRow);
 
-  const rounds = ['All', ...new Set(IH_INVESTORS.map(i => i.round).filter(Boolean))];
+  const rounds = ['All', ...IH_ROUND_LABELS];
   rounds.forEach(r => {
     const btn = document.createElement('button');
     btn.className = 'ih-pill' + (r === 'All' ? ' active' : '');
@@ -349,7 +367,8 @@ function initInvestorHistory() {
       ihActiveYear = 'All';
       document.querySelectorAll('[data-filter="round"]').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('[data-filter="year"]').forEach(p => p.classList.remove('active'));
-      document.querySelector('[data-filter="year"][data-val="All"]').classList.add('active');
+      const allYearBtn = document.querySelector('[data-filter="year"][data-val="All"]');
+      if (allYearBtn) allYearBtn.classList.add('active');
       btn.classList.add('active');
       renderIHDrill();
     };
@@ -369,7 +388,7 @@ function initInvestorHistory() {
   yearRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;';
   pillGroup.appendChild(yearRow);
 
-  const years = ['All', ...new Set(IH_INVESTORS.map(i => i.date ? i.date.slice(-4) : null).filter(Boolean))].sort((a,b) => a==='All'?-1:a-b);
+  const years = ['All', ...new Set(IH_INVESTORS.map(i => i.year).filter(Boolean))].sort((a,b) => a==='All' ? -1 : a - b);
   years.forEach(y => {
     const btn = document.createElement('button');
     btn.className = 'ih-pill' + (y === 'All' ? ' active' : '');
@@ -381,7 +400,8 @@ function initInvestorHistory() {
       ihActiveRound = 'All';
       document.querySelectorAll('[data-filter="year"]').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('[data-filter="round"]').forEach(p => p.classList.remove('active'));
-      document.querySelector('[data-filter="round"]').classList.add('active');
+      const allRoundBtn = document.querySelector('[data-filter="round"]');
+      if (allRoundBtn) allRoundBtn.classList.add('active');
       btn.classList.add('active');
       renderIHDrill();
     };
@@ -390,11 +410,10 @@ function initInvestorHistory() {
 
   renderIHDrill();
 }
-
 function renderIHDrill() {
   let filtered = IH_INVESTORS;
   if (ihActiveRound !== 'All') filtered = filtered.filter(i => i.round === ihActiveRound);
-  else if (ihActiveYear !== 'All') filtered = filtered.filter(i => i.date && i.date.slice(-4) === ihActiveYear);
+  else if (ihActiveYear !== 'All') filtered = filtered.filter(i => i.year === ihActiveYear);
   const totalAmt    = filtered.reduce((s, i) => s + i.amount, 0);
   const totalShares = filtered.reduce((s, i) => s + i.shares, 0);
 
