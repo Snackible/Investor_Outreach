@@ -426,7 +426,7 @@ function renderIHDrill() {
 }
 
 /* ---- Share Allotment Status ---- */
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxP1prtt_lMb0Vxe6f-L1gbCNEcqiyRwyD8zcGLJSCt5TvTFwiUnzeZy2ea_KdYndfb/exec';0k4dMA9CQ0uj9eoP1SIo6XwEMOqgKSLQlz4BrwdPS9GJDGzp2YLiEmm45/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxP1prtt_lMb0Vxe6f-L1gbCNEcqiyRwyD8zcGLJSCt5TvTFwiUnzeZy2ea_KdYndfb/exec';
 let allotmentData = [];
 let allotmentLoaded = false;
 
