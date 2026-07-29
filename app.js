@@ -497,10 +497,12 @@ let pivotRawData = [];
 let pivotLoaded = false;
 
 const PV_FIELDS = {
-  'group':      {label:'Group',      categorical:true,  numeric:false},
-  'name':       {label:'Investor',   categorical:true,  numeric:false},
-  'type':       {label:'Type',       categorical:true,  numeric:false},
-  'segment':    {label:'Segment',    categorical:true,  numeric:false},
+  'group':       {label:'Group',        categorical:true,  numeric:false},
+  'name':        {label:'Investor',     categorical:true,  numeric:false},
+  'type':        {label:'Type',         categorical:true,  numeric:false},
+  'round':       {label:'Round',        categorical:true,  numeric:false},
+  'roundStatus': {label:'Round Status', categorical:true,  numeric:false},
+  'segment':     {label:'Segment',      categorical:true,  numeric:false},
   'sharePrice': {label:'Share Price',categorical:true,  numeric:true, fmt:v=>'₹'+Math.round(v).toLocaleString('en-IN')},
   'date':       {label:'Date',       categorical:true,  numeric:false},
   'year':       {label:'Year',       categorical:true,  numeric:false},
