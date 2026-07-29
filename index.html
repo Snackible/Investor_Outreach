@@ -57,6 +57,7 @@
     <button class="sub-tab" data-sub="investorhistory" data-main="investor">Funding History</button>
     <button class="sub-tab" data-sub="allotment" data-main="investor">Share Allotment</button>
     <button class="sub-tab" data-sub="investorpivot" data-main="investor">Investor Pivot</button>
+    <button class="sub-tab" data-sub="bridgeround" data-main="investor">Bridge Round</button>
   </div>
 
   <!-- Cap Table -->
@@ -349,6 +350,57 @@
         </table>
       </div>
       <p style="font-size:11px;color:var(--text-tertiary);margin-top:12px;" id="pv-footer">—</p>
+    </div>
+  </div>
+
+<div class="sub-panel" id="sub-bridgeround">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
+      <div class="kpi-card"><div class="kpi-label">Total raised</div><div class="kpi-value" style="color:#3ABCA2;" id="br-total">—</div><div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;">Bridge Round · Ongoing</div></div>
+      <div class="kpi-card"><div class="kpi-label">Investors</div><div class="kpi-value" id="br-count">—</div><div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;">Unique shareholders</div></div>
+      <div class="kpi-card"><div class="kpi-label">Avg cheque</div><div class="kpi-value" id="br-avg">—</div><div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;">Per investor</div></div>
+      <div class="kpi-card"><div class="kpi-label">Largest cheque</div><div class="kpi-value" id="br-max">—</div><div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;" id="br-max-name">—</div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px;">Raise progress & cheque distribution</div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-tertiary);margin-bottom:6px;">
+          <span>₹0</span><span style="color:#FBAE25;">Target ₹6 Cr</span><span id="br-progress-label">—</span>
+        </div>
+        <div style="height:10px;border-radius:5px;background:rgba(255,255,255,0.06);margin-bottom:8px;overflow:hidden;">
+          <div id="br-progress-bar" style="height:10px;border-radius:5px;background:linear-gradient(90deg,#3ABCA2,#2a8a7a);width:0%;transition:width 800ms ease;"></div>
+        </div>
+        <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:20px;" id="br-progress-sub">—</div>
+        <div style="font-size:12px;font-weight:500;margin-bottom:12px;">Cheque size distribution</div>
+        <div id="br-distribution"></div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px;">By segment</div>
+        <div style="display:flex;align-items:center;gap:20px;">
+          <canvas id="br-donut" width="120" height="120"></canvas>
+          <div id="br-legend" style="flex:1;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div class="card-title">All investors · Bridge Round</div>
+        <button onclick="downloadBridgeCSV()" style="font-size:12px;font-weight:600;padding:5px 11px;border-radius:var(--radius-sm);border:1px solid var(--border);background:transparent;color:var(--text-primary);cursor:pointer;font-family:inherit;">↓ Download CSV</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table style="font-size:13px;width:100%;border-collapse:collapse;">
+          <thead>
+            <tr>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--border);">Investor</th>
+              <th style="text-align:right;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--border);">Shares</th>
+              <th style="text-align:right;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--border);">Investment</th>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--border);width:200px;">% of round</th>
+            </tr>
+          </thead>
+          <tbody id="br-tbody"><tr><td colspan="4" style="text-align:center;padding:40px;color:var(--text-tertiary);">Loading...</td></tr></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
