@@ -754,6 +754,10 @@ function togglePivotGroup(key) {
   renderPivot();
 }
 
+window._pvToggle = function(key) {
+  togglePivotGroup(key);
+};
+
 function downloadPivotCSV() {
   const data = getFilteredPivotData();
   const headers = ['Name','Group','Type','Segment','Shares','Ownership %','Investment','Share Price','Date'];
