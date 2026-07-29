@@ -644,7 +644,7 @@ function renderPivot() {
         }).forEach(([inv, invRows]) => {
           const iShares = invRows.reduce((s,r) => s+r.shares, 0);
           const iPct = grandTotalShares > 0 ? (iShares / grandTotalShares * 100).toFixed(2) : '0.00';
-          const isInvExp = pivotExpanded[grp + '||' + inv];
+          const isInvExp = pivotExpandAll || pivotExpanded[grp + '||' + inv];
           html += `<tr class="pv-toggle-row" data-key="${encodeURIComponent(grp+'||'+inv)}" style="cursor:pointer;">`;
           html += pvTdL(`<span style="padding-left:20px;"></span><span style="font-size:10px;margin-right:6px;color:var(--text-tertiary);">${isInvExp ? '▼' : '▶'}</span>${inv}`, 'color:var(--text-primary);');
           if (pivotCols.shares) html += pvTd(iShares.toLocaleString('en-IN'));
