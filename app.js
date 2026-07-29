@@ -498,6 +498,7 @@ let pivotLoaded = false;
 let pivotMode = 'group';
 let pivotCols = { shares: true, pct: true, investment: false, price: false, date: false };
 let pivotExpanded = {};
+let pivotExpandAll = false;
 
 function loadInvestorPivot() {
   if (pivotLoaded) { renderPivot(); return; }
@@ -623,7 +624,7 @@ function renderPivot() {
     }).forEach(([grp, rows]) => {
       const gShares = rows.reduce((s,r) => s+r.shares, 0);
       const gPct = grandTotalShares > 0 ? (gShares / grandTotalShares * 100).toFixed(2) : '0.00';
-      const isExp = pivotExpanded[grp];
+      const isExp = pivotExpandAll || pivotExpanded[grp];
       const investors = {};
       rows.forEach(r => { if (!investors[r.name]) investors[r.name] = []; investors[r.name].push(r); });
       const invCount = Object.keys(investors).length;
@@ -668,37 +669,6 @@ function renderPivot() {
       }
     });
 
-  } else if (pivotMode === 'investor') {
-    const investors = {};
-    data.forEach(r => { if (!investors[r.name]) investors[r.name] = []; investors[r.name].push(r); });
-    Object.entries(investors).sort((a,b) => {
-      return b[1].reduce((s,r)=>s+r.shares,0) - a[1].reduce((s,r)=>s+r.shares,0);
-    }).forEach(([inv, rows]) => {
-      const iShares = rows.reduce((s,r) => s+r.shares, 0);
-      const iPct = grandTotalShares > 0 ? (iShares / grandTotalShares * 100).toFixed(2) : '0.00';
-      const isExp = pivotExpanded['inv||' + inv];
-      html += `<tr class="pv-toggle-row" data-key="${encodeURIComponent('inv||'+inv)}" style="cursor:pointer;">`;
-      html += pvTdL(`<span style="font-size:11px;margin-right:6px;color:var(--text-tertiary);">${isExp ? '▼' : '▶'}</span><span style="font-weight:600;color:var(--text-primary);">${inv}</span><span style="font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,0.06);color:var(--text-tertiary);margin-left:8px;">${rows[0].group}</span>`);
-      if (pivotCols.shares) html += pvTd(iShares.toLocaleString('en-IN'), 'color:var(--text-primary);font-weight:600;');
-      if (pivotCols.pct) html += pvTd(iPct + '%', 'color:var(--text-primary);font-weight:600;');
-      if (pivotCols.investment) html += pvTd('—');
-      if (pivotCols.price) html += pvTd('—');
-      if (pivotCols.date) html += pvTd('—');
-      html += '</tr>';
-      if (isExp) {
-        rows.sort((a,b) => new Date(a.date) - new Date(b.date)).forEach(r => {
-          html += '<tr>';
-          html += pvTdL(`<span style="padding-left:28px;color:var(--text-tertiary);font-size:11px;">↳ ${r.type}${r.date ? ' · ' + r.date : ''}</span>`);
-          if (pivotCols.shares) html += pvTd(r.shares.toLocaleString('en-IN'), 'font-size:12px;');
-          if (pivotCols.pct) html += pvTd((r.pct * 100).toFixed(4) + '%', 'font-size:12px;');
-          if (pivotCols.investment) html += pvTd(r.investment || '—', 'font-size:12px;');
-          if (pivotCols.price) html += pvTd(r.sharePrice > 0 ? '₹' + r.sharePrice.toLocaleString('en-IN') : '—', 'font-size:12px;');
-          if (pivotCols.date) html += pvTd(r.date || '—', 'font-size:12px;');
-          html += '</tr>';
-        });
-      }
-    });
-
   } else {
     const keys = pivotMode === 'type' ? 'type' : 'segment';
     const buckets = {};
@@ -706,8 +676,8 @@ function renderPivot() {
     Object.entries(buckets).sort((a,b) => b[1].reduce((s,r)=>s+r.shares,0) - a[1].reduce((s,r)=>s+r.shares,0)).forEach(([k, rows]) => {
       const kShares = rows.reduce((s,r) => s+r.shares, 0);
       const kPct = grandTotalShares > 0 ? (kShares / grandTotalShares * 100).toFixed(2) : '0.00';
-      const isExp = pivotExpanded['bucket||' + k];
-      const invCount = new Set(rows.map(r => r.name)).size;
+      const isExp = pivotExpandAll || pivotExpanded['bucket||' + k];
+      const invCount = new Set(rows.map(r => r.name)).size; 
       html += `<tr class="pv-toggle-row" data-key="${encodeURIComponent('bucket||'+k)}" style="background:rgba(255,255,255,0.03);cursor:pointer;">`;
       html += pvTdL(`<span style="font-size:11px;margin-right:6px;color:var(--text-tertiary);">${isExp ? '▼' : '▶'}</span><span style="font-weight:600;color:var(--text-primary);">${k}</span><span style="font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(58,188,162,0.15);color:#3ABCA2;margin-left:8px;">${invCount} investors</span>`);
       if (pivotCols.shares) html += pvTd(kShares.toLocaleString('en-IN'), 'color:var(--text-primary);font-weight:600;');
@@ -754,6 +724,12 @@ function renderPivot() {
 
 function togglePivotGroup(key) {
   pivotExpanded[key] = !pivotExpanded[key];
+  renderPivot();
+}
+
+function togglePivotExpandAll(checked) {
+  pivotExpandAll = checked;
+  pivotExpanded = {};
   renderPivot();
 }
 
