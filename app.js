@@ -12,7 +12,7 @@ function initTabs() {
       btn.classList.add('active');
       const panel = document.getElementById('sub-' + sub);
       if (panel) panel.classList.add('active');
-      if (sub === 'captable') { setTimeout(() => { renderCapTable(); renderPreMoneyTable(); }, 10); }
+       if (sub === 'captable') { setTimeout(() => { renderPreMoneyTable(); loadPostMoneyCapTable(); }, 10); }
       if (sub === 'investorhistory') setTimeout(initInvestorHistory, 10);
        if (sub === 'allotment') loadAllotmentStatus();
       if (sub === 'investorpivot') loadInvestorPivot();
@@ -945,9 +945,101 @@ function downloadBridgeCSV() {
   a.download='bridge_round_investors.csv';a.click();
 }
 
+// REPLACE WITH
+/* ---- Post Money Cap Table (Live) ---- */
+let postMoneyLoaded = false;
+let postMoneyData = [];
+
+function loadPostMoneyCapTable() {
+  if (postMoneyLoaded) { renderPostMoneyTable(postMoneyData); return; }
+  document.getElementById('capTableBody').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-tertiary);">Loading live data...</td></tr>';
+  fetch(APPS_SCRIPT_URL + '?action=getPostMoneyCapTable')
+    .then(r => r.json())
+    .then(json => {
+      postMoneyData = json.data || [];
+      postMoneyLoaded = true;
+      renderPostMoneyTable(postMoneyData);
+    })
+    .catch(() => {
+      document.getElementById('capTableBody').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#E35C25;">Failed to load live data.</td></tr>';
+    });
+}
+
+function renderPostMoneyTable(data) {
+  const abcTotal = (abcInvestor.ord||0) + (abcInvestor.classA||0) + (abcInvestor.ccps||0) + (abcInvestor.ccd||0);
+  const liveTotal = data.reduce((s,r) => s + r.total, 0);
+  const grandTotal = liveTotal + abcTotal;
+  const tbody = document.getElementById('capTableBody');
+  tbody.innerHTML = '';
+
+  data.forEach(sh => {
+    const pct = grandTotal > 0 ? (sh.total / grandTotal) * 100 : 0;
+    const barWidth = Math.min(Math.round(pct * 2.4), 80);
+    const td = (content, extra) => `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);${extra||''}">${content}</td>`;
+    const barHtml = sh.total > 0
+      ? `<div style="display:flex;align-items:center;gap:8px;"><div style="height:4px;border-radius:2px;background:var(--accent);width:${barWidth}px;flex-shrink:0;"></div><span style="min-width:44px;">${pct.toFixed(2)}%</span></div>`
+      : '<span style="color:var(--text-tertiary);">—</span>';
+    const tr = document.createElement('tr');
+    tr.innerHTML = td(sh.name, 'text-align:left;')
+      + td(sh.ord > 0 ? sh.ord.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
+      + td(sh.classA > 0 ? sh.classA.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
+      + td(sh.ccps > 0 ? sh.ccps.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
+      + td(sh.ccd > 0 ? sh.ccd.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
+      + td(sh.total.toLocaleString(), 'text-align:right;color:var(--text-secondary);')
+      + td(barHtml, 'text-align:left;');
+    tbody.appendChild(tr);
+  });
+
+  // ABC Investor editable row
+  const abcPct = grandTotal > 0 ? (abcTotal / grandTotal) * 100 : 0;
+  const abcBar = Math.min(Math.round(abcPct * 2.4), 80);
+  const editStyle = 'width:68px;padding:4px 6px;font-size:12px;text-align:right;border-radius:var(--radius-sm);border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-family:inherit;';
+  const abcTr = document.createElement('tr');
+  abcTr.style.background = 'var(--accent-soft)';
+  abcTr.innerHTML = `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);"><input id="abcNameInput" value="${abcInvestor.name}" style="width:130px;padding:4px 8px;font-size:13px;border-radius:var(--radius-sm);border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-family:inherit;font-weight:600;"></td>`
+    + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;"><input id="abcOrdInput" type="number" min="0" step="1" value="${abcInvestor.ord||''}" placeholder="0" style="${editStyle}"></td>`
+    + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;"><input id="abcClassAInput" type="number" min="0" step="1" value="${abcInvestor.classA||''}" placeholder="0" style="${editStyle}"></td>`
+    + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;"><input id="abcCcpsInput" type="number" min="0" step="1" value="${abcInvestor.ccps||''}" placeholder="0" style="${editStyle}"></td>`
+    + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;"><input id="abcCcdInput" type="number" min="0" step="1" value="${abcInvestor.ccd||''}" placeholder="0" style="${editStyle}"></td>`
+    + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;color:var(--accent);">${abcTotal > 0 ? abcTotal.toLocaleString() : '—'}</td>`
+    + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);">${abcTotal > 0 ? `<div style="display:flex;align-items:center;gap:8px;"><div style="height:4px;border-radius:2px;background:var(--accent);width:${abcBar}px;"></div><span>${abcPct.toFixed(2)}%</span></div>` : '<span style="color:var(--text-tertiary);">—</span>'}</td>`;
+  tbody.appendChild(abcTr);
+
+  // Totals row
+  const totOrd = data.reduce((s,r)=>s+(r.ord||0),0) + (abcInvestor.ord||0);
+  const totA   = data.reduce((s,r)=>s+(r.classA||0),0) + (abcInvestor.classA||0);
+  const totC   = data.reduce((s,r)=>s+(r.ccps||0),0) + (abcInvestor.ccps||0);
+  const totCcd = data.reduce((s,r)=>s+(r.ccd||0),0) + (abcInvestor.ccd||0);
+  const totRow = document.createElement('tr');
+  totRow.className = 'group-total';
+  totRow.innerHTML = '<td style="padding:9px 12px;text-align:left;">Total</td>'
+    + `<td style="padding:9px 12px;text-align:right;">${totOrd.toLocaleString()}</td>`
+    + `<td style="padding:9px 12px;text-align:right;">${totA.toLocaleString()}</td>`
+    + `<td style="padding:9px 12px;text-align:right;">${totC.toLocaleString()}</td>`
+    + `<td style="padding:9px 12px;text-align:right;">${totCcd.toLocaleString()}</td>`
+    + `<td style="padding:9px 12px;text-align:right;">${grandTotal.toLocaleString()}</td>`
+    + '<td style="padding:9px 12px;text-align:left;"><span style="min-width:44px;display:inline-block;">100.00%</span></td>';
+  tbody.appendChild(totRow);
+
+  // Wire ABC inputs
+  const wireAbc = (id, field, isName) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('change', e => {
+      if (isName) abcInvestor.name = e.target.value || 'New Investor';
+      else { abcInvestor[field] = parseInt(e.target.value) || 0; renderPostMoneyTable(postMoneyData); }
+    });
+  };
+  wireAbc('abcNameInput','name',true);
+  wireAbc('abcOrdInput','ord',false);
+  wireAbc('abcClassAInput','classA',false);
+  wireAbc('abcCcpsInput','ccps',false);
+  wireAbc('abcCcdInput','ccd',false);
+}
+
 /* ---- Boot ---- */
 
 document.addEventListener('DOMContentLoaded', () => {
   initTabs();
-  setTimeout(() => { renderCapTable(); renderPreMoneyTable(); }, 50);
+  setTimeout(() => { renderPreMoneyTable(); loadPostMoneyCapTable(); }, 50);
 });
