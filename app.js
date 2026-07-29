@@ -515,7 +515,7 @@ let pivotState = {
   rows: ['group','name'],
   cols: ['type'],
   vals: [{field:'shares',agg:'sum'},{field:'pct',agg:'sum'}],
-  avail: ['segment','sharePrice','year','date','investment'],
+ avail: ['segment','round','roundStatus','sharePrice','year','date','investment'],
   expanded: {}
 };
 
@@ -638,7 +638,7 @@ function resetPivotFilters() {
   pivotState = {
     rows: ['group','name'], cols: ['type'],
     vals: [{field:'shares',agg:'sum'},{field:'pct',agg:'sum'}],
-    avail: ['segment','sharePrice','year','date','investment'], expanded: {}
+    avail: ['segment','round','roundStatus','sharePrice','year','date','investment'], expanded: {}
   };
   renderPivotPills(); renderPivot();
 }
