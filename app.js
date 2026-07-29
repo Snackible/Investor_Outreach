@@ -625,7 +625,7 @@ function renderPivotPills() {
       e.stopPropagation();
       const idx = parseInt(a.dataset.idx);
       const cur = pivotState.vals[idx].agg;
-      pivotState.vals[idx].agg = cur === 'sum' ? 'count' : cur === 'count' ? 'avg' : 'sum';
+      pivotState.vals[idx].agg = cur === 'sum' ? 'count' : cur === 'count' ? 'avg' : cur === 'avg' ? 'min' : cur === 'min' ? 'max' : 'sum';
       renderPivotPills(); renderPivot();
     });
   });
@@ -665,6 +665,8 @@ function pvAggregate(rows, valSpec) {
   if (!vals.length) return null;
   if (valSpec.agg === 'sum') return vals.reduce((a,b) => a+b, 0);
   if (valSpec.agg === 'avg') return vals.reduce((a,b) => a+b, 0) / vals.length;
+  if (valSpec.agg === 'min') return Math.min(...vals);
+  if (valSpec.agg === 'max') return Math.max(...vals);
   return null;
 }
 
