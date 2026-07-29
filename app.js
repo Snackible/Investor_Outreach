@@ -802,7 +802,7 @@ function loadBridgeRound() {
     .then(r => r.json())
     .then(json => {
       const all = json.data || [];
-      bridgeData = all.filter(r => r.roundStatus && r.roundStatus.toLowerCase() === 'ongoing');
+      bridgeData = all.filter(r => r.roundStatus && r.roundStatus.toLowerCase() === 'ongoing').map(r => ({...r, segment: r.group || 'Other'}));
       bridgeLoaded = true;
       renderBridgeRound();
     })
