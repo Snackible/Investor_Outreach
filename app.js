@@ -692,14 +692,28 @@ function renderPivot() {
         Object.entries(investors).sort((a,b) => b[1].reduce((s,r)=>s+r.shares,0) - a[1].reduce((s,r)=>s+r.shares,0)).forEach(([inv, invRows]) => {
           const iShares = invRows.reduce((s,r) => s+r.shares, 0);
           const iPct = grandTotalShares > 0 ? (iShares / grandTotalShares * 100).toFixed(2) : '0.00';
-          html += '<tr>';
-          html += pvTdL(`<span style="padding-left:20px;color:var(--text-primary);">${inv}<span style="color:var(--text-tertiary);font-size:11px;margin-left:6px;">${invRows[0].group}</span></span>`);
+          const invKey = 'bucket||' + k + '||' + inv;
+          const isInvExp = pivotExpandAll || pivotExpanded[invKey];
+          html += `<tr class="pv-toggle-row" data-key="${encodeURIComponent(invKey)}" style="cursor:pointer;">`;
+          html += pvTdL(`<span style="padding-left:20px;"></span><span style="font-size:10px;margin-right:6px;color:var(--text-tertiary);">${isInvExp ? '▼' : '▶'}</span><span style="color:var(--text-primary);">${inv}</span><span style="color:var(--text-tertiary);font-size:11px;margin-left:6px;">${invRows[0].group}</span>`);
           if (pivotCols.shares) html += pvTd(iShares.toLocaleString('en-IN'));
           if (pivotCols.pct) html += pvTd(iPct + '%');
           if (pivotCols.investment) html += pvTd('—');
           if (pivotCols.price) html += pvTd('—');
           if (pivotCols.date) html += pvTd('—');
           html += '</tr>';
+          if (isInvExp) {
+            invRows.sort((a,b) => new Date(a.date) - new Date(b.date)).forEach(r => {
+              html += '<tr>';
+              html += pvTdL(`<span style="padding-left:40px;color:var(--text-tertiary);font-size:11px;">↳ ${r.type}${r.date ? ' · ' + r.date : ''}</span>`);
+              if (pivotCols.shares) html += pvTd(r.shares.toLocaleString('en-IN'), 'font-size:12px;');
+              if (pivotCols.pct) html += pvTd((r.pct * 100).toFixed(4) + '%', 'font-size:12px;');
+              if (pivotCols.investment) html += pvTd(r.investment || '—', 'font-size:12px;');
+              if (pivotCols.price) html += pvTd(r.sharePrice > 0 ? '₹' + r.sharePrice.toLocaleString('en-IN') : '—', 'font-size:12px;');
+              if (pivotCols.date) html += pvTd(r.date || '—', 'font-size:12px;');
+              html += '</tr>';
+            });
+          }
         });
       }
     });
