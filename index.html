@@ -24,6 +24,7 @@
     <button class="sub-tab active" data-sub="captable" data-main="investor">Cap Table</button>
     <button class="sub-tab" data-sub="investorhistory" data-main="investor">Funding History</button>
     <button class="sub-tab" data-sub="allotment" data-main="investor">Share Allotment</button>
+    <button class="sub-tab" data-sub="investorpivot" data-main="investor">Investor Pivot</button>
   </div>
 
   <!-- Cap Table -->
@@ -199,6 +200,80 @@
           </tbody>
         </table>
       </div>
+    </div>
+  </div>
+
+  <div class="sub-panel" id="sub-investorpivot">
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px;">
+      <div class="kpi-card"><div class="kpi-label">Investors</div><div class="kpi-value" id="pv-total-investors">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total shares</div><div class="kpi-value" id="pv-total-shares">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">Groups</div><div class="kpi-value" id="pv-total-groups">—</div></div>
+      <div class="kpi-card" id="pv-limit-card"><div class="kpi-label">Shareholder limit</div><div class="kpi-value" id="pv-limit-val">—</div><div style="height:3px;border-radius:2px;background:rgba(255,255,255,0.08);margin-top:8px;"><div id="pv-limit-bar" style="height:3px;border-radius:2px;background:#FBAE25;width:0%;transition:width 600ms ease;"></div></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="card-title">Investor pivot</div>
+          <span id="pv-live-badge" style="font-size:10px;font-weight:600;padding:3px 8px;border-radius:999px;background:rgba(58,188,162,0.15);color:#3ABCA2;letter-spacing:.04em;">LIVE</span>
+        </div>
+        <button onclick="downloadPivotCSV()" style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:5px 11px;border-radius:var(--radius-sm);border:1px solid var(--border);background:transparent;color:var(--text-primary);cursor:pointer;font-family:inherit;">↓ Export CSV</button>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+        <span style="font-size:10px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.05em;">Row grouping</span>
+        <div style="display:flex;gap:3px;background:var(--bg-1);border:1px solid var(--border);border-radius:var(--radius-sm);padding:3px;">
+          <button class="pv-mode-btn active" data-mode="group" onclick="setPivotMode('group',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;background:var(--bg-3);color:var(--text-primary);">Group</button>
+          <button class="pv-mode-btn" data-mode="investor" onclick="setPivotMode('investor',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;background:transparent;color:var(--text-secondary);">Investor</button>
+          <button class="pv-mode-btn" data-mode="type" onclick="setPivotMode('type',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;background:transparent;color:var(--text-secondary);">Type</button>
+          <button class="pv-mode-btn" data-mode="segment" onclick="setPivotMode('segment',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;background:transparent;color:var(--text-secondary);">Segment</button>
+        </div>
+        <span style="font-size:10px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.05em;margin-left:8px;">Columns</span>
+        <button class="pv-col-btn active" data-col="shares" onclick="togglePivotCol('shares',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--border);cursor:pointer;font-family:inherit;background:rgba(58,188,162,0.15);color:#3ABCA2;">Shares</button>
+        <button class="pv-col-btn active" data-col="pct" onclick="togglePivotCol('pct',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--border);cursor:pointer;font-family:inherit;background:rgba(58,188,162,0.15);color:#3ABCA2;">Ownership %</button>
+        <button class="pv-col-btn" data-col="investment" onclick="togglePivotCol('investment',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--border);cursor:pointer;font-family:inherit;background:transparent;color:var(--text-secondary);">Investment</button>
+        <button class="pv-col-btn" data-col="price" onclick="togglePivotCol('price',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--border);cursor:pointer;font-family:inherit;background:transparent;color:var(--text-secondary);">Share price</button>
+        <button class="pv-col-btn" data-col="date" onclick="togglePivotCol('date',this)" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--border);cursor:pointer;font-family:inherit;background:transparent;color:var(--text-secondary);">Date</button>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;">
+        <input id="pv-search" type="text" placeholder="Search investor or group..." oninput="renderPivot()" style="font-size:12px;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-2);color:var(--text-primary);font-family:inherit;width:200px;">
+        <select id="pv-filter-group" onchange="renderPivot()" style="font-size:12px;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-2);color:var(--text-primary);font-family:inherit;">
+          <option value="">All groups</option>
+        </select>
+        <select id="pv-filter-type" onchange="renderPivot()" style="font-size:12px;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-2);color:var(--text-primary);font-family:inherit;">
+          <option value="">All types</option>
+          <option>Ordinary</option>
+          <option>CLASS-A</option>
+          <option>CCPS</option>
+          <option>Debentures</option>
+          <option>ESOP</option>
+        </select>
+        <select id="pv-filter-segment" onchange="renderPivot()" style="font-size:12px;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-2);color:var(--text-primary);font-family:inherit;">
+          <option value="">All segments</option>
+          <option>HNI</option>
+          <option>Promoter</option>
+          <option>Corporate</option>
+          <option>Strategic</option>
+          <option>ESOP</option>
+        </select>
+        <select id="pv-filter-date" onchange="renderPivot()" style="font-size:12px;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-2);color:var(--text-primary);font-family:inherit;">
+          <option value="">All dates</option>
+          <option value="2015-2018">2015–2018</option>
+          <option value="2019-2021">2019–2021</option>
+          <option value="2022-2024">2022–2024</option>
+          <option value="2025-2026">2025–2026</option>
+        </select>
+        <button onclick="resetPivotFilters()" style="font-size:11px;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:transparent;color:var(--text-secondary);cursor:pointer;font-family:inherit;">Reset</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table id="pv-table" style="font-size:13px;width:100%;border-collapse:collapse;">
+          <thead id="pv-thead"></thead>
+          <tbody id="pv-tbody"><tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-tertiary);">Loading...</td></tr></tbody>
+        </table>
+      </div>
+      <p style="font-size:11px;color:var(--text-tertiary);margin-top:12px;" id="pv-footer">—</p>
     </div>
   </div>
 
