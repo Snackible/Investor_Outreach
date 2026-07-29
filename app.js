@@ -14,7 +14,8 @@ function initTabs() {
       if (panel) panel.classList.add('active');
       if (sub === 'captable') { setTimeout(() => { renderCapTable(); renderPreMoneyTable(); }, 10); }
       if (sub === 'investorhistory') setTimeout(initInvestorHistory, 10);
-      if (sub === 'allotment') loadAllotmentStatus();
+       if (sub === 'allotment') loadAllotmentStatus();
+      if (sub === 'investorpivot') loadInvestorPivot();
     });
   });
 }
@@ -489,6 +490,277 @@ function downloadAllotmentCSV() {
   const csv = [headers, ...rows].map(r => r.map(v => '"'+v+'"').join(',')).join('\n');
   const a = document.createElement('a'); a.href = 'data:text/csv,' + encodeURIComponent(csv);
   a.download = 'share_allotment_status.csv'; a.click();
+}
+
+/* ---- Investor Pivot ---- */
+let pivotRawData = [];
+let pivotLoaded = false;
+let pivotMode = 'group';
+let pivotCols = { shares: true, pct: true, investment: false, price: false, date: false };
+let pivotExpanded = {};
+
+function loadInvestorPivot() {
+  if (pivotLoaded) { renderPivot(); return; }
+  document.getElementById('pv-tbody').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-tertiary);">Loading live data...</td></tr>';
+  fetch(APPS_SCRIPT_URL + '?action=getInvestorPivotData')
+    .then(r => r.json())
+    .then(json => {
+      pivotRawData = json.data || [];
+      pivotLoaded = true;
+      const groups = [...new Set(pivotRawData.map(r => r.group).filter(Boolean))].sort();
+      const sel = document.getElementById('pv-filter-group');
+      groups.forEach(g => { const o = document.createElement('option'); o.value = g; o.textContent = g; sel.appendChild(o); });
+      const uniqueInvestors = new Set(pivotRawData.map(r => r.name)).size;
+      const totalShares = pivotRawData.reduce((s, r) => s + r.shares, 0);
+      document.getElementById('pv-total-investors').textContent = uniqueInvestors;
+      document.getElementById('pv-total-shares').textContent = totalShares.toLocaleString('en-IN');
+      document.getElementById('pv-total-groups').textContent = groups.length;
+      document.getElementById('pv-limit-val').textContent = uniqueInvestors + ' / 200';
+      document.getElementById('pv-limit-bar').style.width = Math.min((uniqueInvestors / 200) * 100, 100) + '%';
+      document.getElementById('pv-live-badge').textContent = pivotRawData.length + ' rows · LIVE';
+      renderPivot();
+    })
+    .catch(() => {
+      document.getElementById('pv-tbody').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:#E35C25;">Failed to load. Check Apps Script deployment.</td></tr>';
+    });
+}
+
+function setPivotMode(mode, btn) {
+  pivotMode = mode;
+  pivotExpanded = {};
+  document.querySelectorAll('.pv-mode-btn').forEach(b => {
+    b.style.background = 'transparent';
+    b.style.color = 'var(--text-secondary)';
+  });
+  btn.style.background = 'var(--bg-3)';
+  btn.style.color = 'var(--text-primary)';
+  renderPivot();
+}
+
+function togglePivotCol(col, btn) {
+  pivotCols[col] = !pivotCols[col];
+  btn.style.background = pivotCols[col] ? 'rgba(58,188,162,0.15)' : 'transparent';
+  btn.style.color = pivotCols[col] ? '#3ABCA2' : 'var(--text-secondary)';
+  renderPivot();
+}
+
+function resetPivotFilters() {
+  document.getElementById('pv-search').value = '';
+  document.getElementById('pv-filter-group').value = '';
+  document.getElementById('pv-filter-type').value = '';
+  document.getElementById('pv-filter-segment').value = '';
+  document.getElementById('pv-filter-date').value = '';
+  renderPivot();
+}
+
+function getFilteredPivotData() {
+  const search = (document.getElementById('pv-search')?.value || '').toLowerCase();
+  const grp = document.getElementById('pv-filter-group')?.value || '';
+  const typ = document.getElementById('pv-filter-type')?.value || '';
+  const seg = document.getElementById('pv-filter-segment')?.value || '';
+  const dateRange = document.getElementById('pv-filter-date')?.value || '';
+  return pivotRawData.filter(r => {
+    if (search && !r.name.toLowerCase().includes(search) && !r.group.toLowerCase().includes(search)) return false;
+    if (grp && r.group !== grp) return false;
+    if (typ && r.type !== typ) return false;
+    if (seg && r.segment !== seg) return false;
+    if (dateRange && r.date) {
+      const yr = parseInt(r.date.slice(-4));
+      const [from, to] = dateRange.split('-').map(Number);
+      if (yr < from || yr > to) return false;
+    }
+    return true;
+  });
+}
+
+function pvTh(label) {
+  return `<th style="padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;">${label}</th>`;
+}
+function pvThL(label) {
+  return `<th style="padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--border);text-align:left;">${label}</th>`;
+}
+function pvTd(val, extra) {
+  return `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;color:var(--text-secondary);font-variant-numeric:tabular-nums;${extra||''}">${val}</td>`;
+}
+function pvTdL(val, extra) {
+  return `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:left;${extra||''}">${val}</td>`;
+}
+
+function renderPivot() {
+  const data = getFilteredPivotData();
+  const thead = document.getElementById('pv-thead');
+  const tbody = document.getElementById('pv-tbody');
+
+  let headers = pvThL('Name');
+  if (pivotCols.shares) headers += pvTh('Shares');
+  if (pivotCols.pct) headers += pvTh('Ownership %');
+  if (pivotCols.investment) headers += pvTh('Investment');
+  if (pivotCols.price) headers += pvTh('Share price');
+  if (pivotCols.date) headers += pvTh('Date');
+  thead.innerHTML = `<tr>${headers}</tr>`;
+
+  const colCount = 1 + Object.values(pivotCols).filter(Boolean).length;
+
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center;padding:40px;color:var(--text-tertiary);">No records match current filters</td></tr>`;
+    return;
+  }
+
+  let html = '';
+  const grandTotalShares = data.reduce((s, r) => s + r.shares, 0);
+
+  if (pivotMode === 'group') {
+    const groups = {};
+    data.forEach(r => {
+      const g = r.group || 'Ungrouped';
+      if (!groups[g]) groups[g] = [];
+      groups[g].push(r);
+    });
+    Object.entries(groups).sort((a,b) => {
+      const sa = a[1].reduce((s,r) => s+r.shares, 0);
+      const sb = b[1].reduce((s,r) => s+r.shares, 0);
+      return sb - sa;
+    }).forEach(([grp, rows]) => {
+      const gShares = rows.reduce((s,r) => s+r.shares, 0);
+      const gPct = grandTotalShares > 0 ? (gShares / grandTotalShares * 100).toFixed(2) : '0.00';
+      const isExp = pivotExpanded[grp];
+      const investors = {};
+      rows.forEach(r => { if (!investors[r.name]) investors[r.name] = []; investors[r.name].push(r); });
+      const invCount = Object.keys(investors).length;
+      html += `<tr style="background:rgba(255,255,255,0.03);cursor:pointer;" onclick="togglePivotGroup('${grp.replace(/'/g,"\\'")}')">`;
+      html += pvTdL(`<span style="font-size:11px;margin-right:6px;color:var(--text-tertiary);">${isExp ? '▼' : '▶'}</span><span style="font-weight:600;color:var(--text-primary);">${grp}</span><span style="font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(58,188,162,0.15);color:#3ABCA2;margin-left:8px;">${invCount}</span>`);
+      if (pivotCols.shares) html += pvTd(gShares.toLocaleString('en-IN'), 'color:var(--text-primary);font-weight:600;');
+      if (pivotCols.pct) html += pvTd(gPct + '%', 'color:var(--text-primary);font-weight:600;');
+      if (pivotCols.investment) html += pvTd('—');
+      if (pivotCols.price) html += pvTd('—');
+      if (pivotCols.date) html += pvTd('—');
+      html += '</tr>';
+      if (isExp) {
+        Object.entries(investors).sort((a,b) => {
+          const sa = a[1].reduce((s,r) => s+r.shares,0);
+          const sb = b[1].reduce((s,r) => s+r.shares,0);
+          return sb - sa;
+        }).forEach(([inv, invRows]) => {
+          const iShares = invRows.reduce((s,r) => s+r.shares, 0);
+          const iPct = grandTotalShares > 0 ? (iShares / grandTotalShares * 100).toFixed(2) : '0.00';
+          const isInvExp = pivotExpanded[grp + '||' + inv];
+          html += `<tr style="cursor:pointer;" onclick="togglePivotGroup('${(grp+'||'+inv).replace(/'/g,"\\'")}')">`;
+          html += pvTdL(`<span style="padding-left:20px;"></span><span style="font-size:10px;margin-right:6px;color:var(--text-tertiary);">${isInvExp ? '▼' : '▶'}</span>${inv}`, 'color:var(--text-primary);');
+          if (pivotCols.shares) html += pvTd(iShares.toLocaleString('en-IN'));
+          if (pivotCols.pct) html += pvTd(iPct + '%');
+          if (pivotCols.investment) html += pvTd('—');
+          if (pivotCols.price) html += pvTd('—');
+          if (pivotCols.date) html += pvTd('—');
+          html += '</tr>';
+          if (isInvExp) {
+            invRows.sort((a,b) => new Date(a.date) - new Date(b.date)).forEach(r => {
+              html += '<tr>';
+              html += pvTdL(`<span style="padding-left:40px;color:var(--text-tertiary);font-size:11px;">↳ ${r.type}${r.date ? ' · ' + r.date : ''}</span>`);
+              if (pivotCols.shares) html += pvTd(r.shares.toLocaleString('en-IN'), 'font-size:12px;');
+              if (pivotCols.pct) html += pvTd((r.pct * 100).toFixed(4) + '%', 'font-size:12px;');
+              if (pivotCols.investment) html += pvTd(r.investment || '—', 'font-size:12px;');
+              if (pivotCols.price) html += pvTd(r.sharePrice > 0 ? '₹' + r.sharePrice.toLocaleString('en-IN') : '—', 'font-size:12px;');
+              if (pivotCols.date) html += pvTd(r.date || '—', 'font-size:12px;');
+              html += '</tr>';
+            });
+          }
+        });
+      }
+    });
+
+  } else if (pivotMode === 'investor') {
+    const investors = {};
+    data.forEach(r => { if (!investors[r.name]) investors[r.name] = []; investors[r.name].push(r); });
+    Object.entries(investors).sort((a,b) => {
+      return b[1].reduce((s,r)=>s+r.shares,0) - a[1].reduce((s,r)=>s+r.shares,0);
+    }).forEach(([inv, rows]) => {
+      const iShares = rows.reduce((s,r) => s+r.shares, 0);
+      const iPct = grandTotalShares > 0 ? (iShares / grandTotalShares * 100).toFixed(2) : '0.00';
+      const isExp = pivotExpanded['inv||' + inv];
+      html += `<tr style="cursor:pointer;" onclick="togglePivotGroup('inv||${inv.replace(/'/g,"\\'")}')">`;
+      html += pvTdL(`<span style="font-size:11px;margin-right:6px;color:var(--text-tertiary);">${isExp ? '▼' : '▶'}</span><span style="font-weight:600;color:var(--text-primary);">${inv}</span><span style="font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,0.06);color:var(--text-tertiary);margin-left:8px;">${rows[0].group}</span>`);
+      if (pivotCols.shares) html += pvTd(iShares.toLocaleString('en-IN'), 'color:var(--text-primary);font-weight:600;');
+      if (pivotCols.pct) html += pvTd(iPct + '%', 'color:var(--text-primary);font-weight:600;');
+      if (pivotCols.investment) html += pvTd('—');
+      if (pivotCols.price) html += pvTd('—');
+      if (pivotCols.date) html += pvTd('—');
+      html += '</tr>';
+      if (isExp) {
+        rows.sort((a,b) => new Date(a.date) - new Date(b.date)).forEach(r => {
+          html += '<tr>';
+          html += pvTdL(`<span style="padding-left:28px;color:var(--text-tertiary);font-size:11px;">↳ ${r.type}${r.date ? ' · ' + r.date : ''}</span>`);
+          if (pivotCols.shares) html += pvTd(r.shares.toLocaleString('en-IN'), 'font-size:12px;');
+          if (pivotCols.pct) html += pvTd((r.pct * 100).toFixed(4) + '%', 'font-size:12px;');
+          if (pivotCols.investment) html += pvTd(r.investment || '—', 'font-size:12px;');
+          if (pivotCols.price) html += pvTd(r.sharePrice > 0 ? '₹' + r.sharePrice.toLocaleString('en-IN') : '—', 'font-size:12px;');
+          if (pivotCols.date) html += pvTd(r.date || '—', 'font-size:12px;');
+          html += '</tr>';
+        });
+      }
+    });
+
+  } else {
+    const keys = pivotMode === 'type' ? 'type' : 'segment';
+    const buckets = {};
+    data.forEach(r => { const k = r[keys] || 'Unknown'; if (!buckets[k]) buckets[k] = []; buckets[k].push(r); });
+    Object.entries(buckets).sort((a,b) => b[1].reduce((s,r)=>s+r.shares,0) - a[1].reduce((s,r)=>s+r.shares,0)).forEach(([k, rows]) => {
+      const kShares = rows.reduce((s,r) => s+r.shares, 0);
+      const kPct = grandTotalShares > 0 ? (kShares / grandTotalShares * 100).toFixed(2) : '0.00';
+      const isExp = pivotExpanded['bucket||' + k];
+      const invCount = new Set(rows.map(r => r.name)).size;
+      html += `<tr style="background:rgba(255,255,255,0.03);cursor:pointer;" onclick="togglePivotGroup('bucket||${k.replace(/'/g,"\\'")}')">`;
+      html += pvTdL(`<span style="font-size:11px;margin-right:6px;color:var(--text-tertiary);">${isExp ? '▼' : '▶'}</span><span style="font-weight:600;color:var(--text-primary);">${k}</span><span style="font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(58,188,162,0.15);color:#3ABCA2;margin-left:8px;">${invCount} investors</span>`);
+      if (pivotCols.shares) html += pvTd(kShares.toLocaleString('en-IN'), 'color:var(--text-primary);font-weight:600;');
+      if (pivotCols.pct) html += pvTd(kPct + '%', 'color:var(--text-primary);font-weight:600;');
+      if (pivotCols.investment) html += pvTd('—');
+      if (pivotCols.price) html += pvTd('—');
+      if (pivotCols.date) html += pvTd('—');
+      html += '</tr>';
+      if (isExp) {
+        const investors = {};
+        rows.forEach(r => { if (!investors[r.name]) investors[r.name] = []; investors[r.name].push(r); });
+        Object.entries(investors).sort((a,b) => b[1].reduce((s,r)=>s+r.shares,0) - a[1].reduce((s,r)=>s+r.shares,0)).forEach(([inv, invRows]) => {
+          const iShares = invRows.reduce((s,r) => s+r.shares, 0);
+          const iPct = grandTotalShares > 0 ? (iShares / grandTotalShares * 100).toFixed(2) : '0.00';
+          html += '<tr>';
+          html += pvTdL(`<span style="padding-left:20px;color:var(--text-primary);">${inv}<span style="color:var(--text-tertiary);font-size:11px;margin-left:6px;">${invRows[0].group}</span></span>`);
+          if (pivotCols.shares) html += pvTd(iShares.toLocaleString('en-IN'));
+          if (pivotCols.pct) html += pvTd(iPct + '%');
+          if (pivotCols.investment) html += pvTd('—');
+          if (pivotCols.price) html += pvTd('—');
+          if (pivotCols.date) html += pvTd('—');
+          html += '</tr>';
+        });
+      }
+    });
+  }
+
+  const grandPct = grandTotalShares > 0 ? '100.00%' : '—';
+  html += `<tr style="border-top:1px solid var(--border);">`;
+  html += pvTdL('<span style="font-weight:700;color:var(--text-primary);">Grand total</span>');
+  if (pivotCols.shares) html += pvTd(grandTotalShares.toLocaleString('en-IN'), 'color:var(--text-primary);font-weight:700;');
+  if (pivotCols.pct) html += pvTd(grandPct, 'color:var(--text-primary);font-weight:700;');
+  if (pivotCols.investment) html += pvTd('—', 'color:var(--text-primary);font-weight:700;');
+  if (pivotCols.price) html += pvTd('—', 'color:var(--text-primary);font-weight:700;');
+  if (pivotCols.date) html += pvTd('—', 'color:var(--text-primary);font-weight:700;');
+  html += '</tr>';
+
+  tbody.innerHTML = html;
+  document.getElementById('pv-footer').textContent = `${data.length} rows · ${new Set(data.map(r=>r.name)).size} investors · live from Investor SFT`;
+}
+
+function togglePivotGroup(key) {
+  pivotExpanded[key] = !pivotExpanded[key];
+  renderPivot();
+}
+
+function downloadPivotCSV() {
+  const data = getFilteredPivotData();
+  const headers = ['Name','Group','Type','Segment','Shares','Ownership %','Investment','Share Price','Date'];
+  const rows = data.map(r => [r.name, r.group, r.type, r.segment, r.shares, (r.pct*100).toFixed(4)+'%', r.investment, r.sharePrice, r.date]);
+  const csv = [headers, ...rows].map(r => r.map(v => '"'+(v||'')+'\"').join(',')).join('\n');
+  const a = document.createElement('a'); a.href = 'data:text/csv,' + encodeURIComponent(csv);
+  a.download = 'snackible_investor_pivot.csv'; a.click();
 }
 
 /* ---- Boot ---- */
