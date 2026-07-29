@@ -797,6 +797,7 @@ let bridgeData = [];
 let bridgeLoaded = false;
 
 function loadBridgeRound() {
+  bridgeLoaded = false;
   if (bridgeLoaded) { renderBridgeRound(); return; }
   fetch(APPS_SCRIPT_URL + '?action=getInvestorPivotData')
     .then(r => r.json())
