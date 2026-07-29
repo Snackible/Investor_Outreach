@@ -73,7 +73,7 @@ const CAP_TABLE_DATA = [
   { name: 'ABC Investor',            ord: 0,     classA: 0,    ccps: 0,    ccd: 0,  isNew: true },
 ];
 
-let abcInvestor = { name: 'ABC Investor', ord: 0, classA: 0, ccps: 0, ccd: 0 };
+let abcInvestor = { name: 'ABC Investor', ord: 0, classA: 0, ccps: 0, ccd: 0, esop: 0 };
 function downloadPreMoneyCSV() {
   const grand = PRE_MONEY_DATA.reduce((s,sh) => s+(sh.ord||0)+(sh.classA||0)+(sh.ccps||0)+(sh.ccd||0), 0);
   const rows = [['Shareholder','Ord. Equity','Class A','CCPS','CCD','Total Shares','Ownership %']];
@@ -115,7 +115,8 @@ function renderPreMoneyTable() {
       + td(sh.classA > 0 ? sh.classA.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
       + td(sh.ccps > 0 ? sh.ccps.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
       + td(sh.ccd > 0 ? sh.ccd.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
-      + td(tot.toLocaleString(), 'text-align:right;color:var(--text-secondary);')
+      + td(sh.esop > 0 ? sh.esop.toLocaleString() : '—', 'text-align:right;color:var(--text-secondary);')
+      + td(sh.total.toLocaleString(), 'text-align:right;color:var(--text-secondary);')
       + td(barHtml, 'text-align:left;');
     tbody.appendChild(tr);
   });
@@ -966,7 +967,7 @@ function loadPostMoneyCapTable() {
 }
 
 function renderPostMoneyTable(data) {
-  const abcTotal = (abcInvestor.ord||0) + (abcInvestor.classA||0) + (abcInvestor.ccps||0) + (abcInvestor.ccd||0);
+  const abcTotal = (abcInvestor.ord||0) + (abcInvestor.classA||0) + (abcInvestor.ccps||0) + (abcInvestor.ccd||0) + (abcInvestor.esop||0);
   const liveTotal = data.reduce((s,r) => s + r.total, 0);
   const grandTotal = liveTotal + abcTotal;
   const tbody = document.getElementById('capTableBody');
@@ -1000,16 +1001,18 @@ function renderPostMoneyTable(data) {
     + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;"><input id="abcOrdInput" type="number" min="0" step="1" value="${abcInvestor.ord||''}" placeholder="0" style="${editStyle}"></td>`
     + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;"><input id="abcClassAInput" type="number" min="0" step="1" value="${abcInvestor.classA||''}" placeholder="0" style="${editStyle}"></td>`
     + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;"><input id="abcCcpsInput" type="number" min="0" step="1" value="${abcInvestor.ccps||''}" placeholder="0" style="${editStyle}"></td>`
-    + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;"><input id="abcCcdInput" type="number" min="0" step="1" value="${abcInvestor.ccd||''}" placeholder="0" style="${editStyle}"></td>`
-    + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;color:var(--accent);">${abcTotal > 0 ? abcTotal.toLocaleString() : '—'}</td>`
+     + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;"><input id="abcCcdInput" type="number" min="0" step="1" value="${abcInvestor.ccd||''}" placeholder="0" style="${editStyle}"></td>`
+    + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;"><input id="abcEsopInput" type="number" min="0" step="1" value="${abcInvestor.esop||''}" placeholder="0" style="${editStyle}"></td>`
+    + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;color:var(--accent);">${abcTotal > 0 ? abcTotal.toLocaleString() : '—'}</td>`   
     + `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);">${abcTotal > 0 ? `<div style="display:flex;align-items:center;gap:8px;"><div style="height:4px;border-radius:2px;background:var(--accent);width:${abcBar}px;"></div><span>${abcPct.toFixed(2)}%</span></div>` : '<span style="color:var(--text-tertiary);">—</span>'}</td>`;
   tbody.appendChild(abcTr);
 
   // Totals row
-  const totOrd = data.reduce((s,r)=>s+(r.ord||0),0) + (abcInvestor.ord||0);
-  const totA   = data.reduce((s,r)=>s+(r.classA||0),0) + (abcInvestor.classA||0);
-  const totC   = data.reduce((s,r)=>s+(r.ccps||0),0) + (abcInvestor.ccps||0);
-  const totCcd = data.reduce((s,r)=>s+(r.ccd||0),0) + (abcInvestor.ccd||0);
+  const totOrd  = data.reduce((s,r)=>s+(r.ord||0),0)    + (abcInvestor.ord||0);
+  const totA    = data.reduce((s,r)=>s+(r.classA||0),0)  + (abcInvestor.classA||0);
+  const totC    = data.reduce((s,r)=>s+(r.ccps||0),0)    + (abcInvestor.ccps||0);
+  const totCcd  = data.reduce((s,r)=>s+(r.ccd||0),0)     + (abcInvestor.ccd||0);
+  const totEsop = data.reduce((s,r)=>s+(r.esop||0),0)    + (abcInvestor.esop||0);
   const totRow = document.createElement('tr');
   totRow.className = 'group-total';
   totRow.innerHTML = '<td style="padding:9px 12px;text-align:left;">Total</td>'
@@ -1017,6 +1020,7 @@ function renderPostMoneyTable(data) {
     + `<td style="padding:9px 12px;text-align:right;">${totA.toLocaleString()}</td>`
     + `<td style="padding:9px 12px;text-align:right;">${totC.toLocaleString()}</td>`
     + `<td style="padding:9px 12px;text-align:right;">${totCcd.toLocaleString()}</td>`
+    + `<td style="padding:9px 12px;text-align:right;">${totEsop.toLocaleString()}</td>`
     + `<td style="padding:9px 12px;text-align:right;">${grandTotal.toLocaleString()}</td>`
     + '<td style="padding:9px 12px;text-align:left;"><span style="min-width:44px;display:inline-block;">100.00%</span></td>';
   tbody.appendChild(totRow);
@@ -1035,6 +1039,7 @@ function renderPostMoneyTable(data) {
   wireAbc('abcClassAInput','classA',false);
   wireAbc('abcCcpsInput','ccps',false);
   wireAbc('abcCcdInput','ccd',false);
+  wireAbc('abcEsopInput','esop',false);
 }
 
 /* ---- Boot ---- */
