@@ -492,25 +492,56 @@ function downloadAllotmentCSV() {
   a.download = 'share_allotment_status.csv'; a.click();
 }
 
-/* ---- Investor Pivot ---- */
+/* ---- Investor Pivot (Excel-style) ---- */
 let pivotRawData = [];
 let pivotLoaded = false;
-let pivotMode = 'group';
-let pivotCols = { shares: true, pct: true, investment: false, price: false, date: false };
-let pivotExpanded = {};
-let pivotExpandAll = false;
+
+const PV_FIELDS = {
+  'group':      {label:'Group',      categorical:true,  numeric:false},
+  'name':       {label:'Investor',   categorical:true,  numeric:false},
+  'type':       {label:'Type',       categorical:true,  numeric:false},
+  'segment':    {label:'Segment',    categorical:true,  numeric:false},
+  'sharePrice': {label:'Share Price',categorical:true,  numeric:true, fmt:v=>'₹'+Math.round(v).toLocaleString('en-IN')},
+  'date':       {label:'Date',       categorical:true,  numeric:false},
+  'year':       {label:'Year',       categorical:true,  numeric:false},
+  'shares':     {label:'Shares',     categorical:false, numeric:true, fmt:v=>Math.round(v).toLocaleString('en-IN')},
+  'investment': {label:'Investment', categorical:false, numeric:true, fmt:v=>'₹'+Math.round(v).toLocaleString('en-IN')},
+  'pct':        {label:'Ownership %',categorical:false, numeric:true, fmt:v=>(v*100).toFixed(2)+'%'},
+};
+
+let pivotState = {
+  rows: ['group','name'],
+  cols: ['type'],
+  vals: [{field:'shares',agg:'sum'},{field:'pct',agg:'sum'}],
+  avail: ['segment','sharePrice','year','date','investment'],
+  expanded: {}
+};
 
 function loadInvestorPivot() {
   if (pivotLoaded) { renderPivot(); return; }
-  document.getElementById('pv-tbody').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-tertiary);">Loading live data...</td></tr>';
+  document.getElementById('pv-tbody').innerHTML = '<tr><td style="text-align:center;padding:40px;color:var(--text-tertiary);">Loading live data...</td></tr>';
   fetch(APPS_SCRIPT_URL + '?action=getInvestorPivotData')
     .then(r => r.json())
     .then(json => {
-      pivotRawData = json.data || [];
+      pivotRawData = (json.data || []).map(r => {
+        const invStr = (r.investment || '').toString().replace(/[₹,\s]/g,'');
+        const invNum = parseFloat(invStr) || 0;
+        const year = r.date ? r.date.slice(-4) : '';
+        return {...r, investment: invNum, year};
+      });
       pivotLoaded = true;
+
       const groups = [...new Set(pivotRawData.map(r => r.group).filter(Boolean))].sort();
-      const sel = document.getElementById('pv-filter-group');
-      groups.forEach(g => { const o = document.createElement('option'); o.value = g; o.textContent = g; sel.appendChild(o); });
+      const types  = [...new Set(pivotRawData.map(r => r.type).filter(Boolean))].sort();
+      const segs   = [...new Set(pivotRawData.map(r => r.segment).filter(Boolean))].sort();
+      const gSel = document.getElementById('pv-filter-group'); groups.forEach(g => gSel.appendChild(new Option(g, g)));
+      const tSel = document.getElementById('pv-filter-type');  types.forEach(t => tSel.appendChild(new Option(t, t)));
+      const sSel = document.getElementById('pv-filter-segment'); segs.forEach(s => sSel.appendChild(new Option(s, s)));
+      document.getElementById('pv-filter-group').addEventListener('change', renderPivot);
+      document.getElementById('pv-filter-type').addEventListener('change', renderPivot);
+      document.getElementById('pv-filter-segment').addEventListener('change', renderPivot);
+      document.getElementById('pv-search').addEventListener('input', renderPivot);
+
       const uniqueInvestors = new Set(pivotRawData.map(r => r.name)).size;
       const totalShares = pivotRawData.reduce((s, r) => s + r.shares, 0);
       document.getElementById('pv-total-investors').textContent = uniqueInvestors;
@@ -519,30 +550,82 @@ function loadInvestorPivot() {
       document.getElementById('pv-limit-val').textContent = uniqueInvestors + ' / 200';
       document.getElementById('pv-limit-bar').style.width = Math.min((uniqueInvestors / 200) * 100, 100) + '%';
       document.getElementById('pv-live-badge').textContent = pivotRawData.length + ' rows · LIVE';
+
+      wirePivotZones();
+      renderPivotPills();
       renderPivot();
     })
     .catch(() => {
-      document.getElementById('pv-tbody').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:#E35C25;">Failed to load. Check Apps Script deployment.</td></tr>';
+      document.getElementById('pv-tbody').innerHTML = '<tr><td style="text-align:center;padding:40px;color:#E35C25;">Failed to load. Check Apps Script deployment.</td></tr>';
     });
 }
 
-function setPivotMode(mode, btn) {
-  pivotMode = mode;
-  pivotExpanded = {};
-  document.querySelectorAll('.pv-mode-btn').forEach(b => {
-    b.style.background = 'transparent';
-    b.style.color = 'var(--text-secondary)';
+function wirePivotZones() {
+  document.querySelectorAll('.pv-zone').forEach(z => {
+    z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('drag-over'); });
+    z.addEventListener('dragleave', () => z.classList.remove('drag-over'));
+    z.addEventListener('drop', e => {
+      e.preventDefault();
+      z.classList.remove('drag-over');
+      const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+      const targetZone = z.dataset.zone;
+      if (data.zone === targetZone) return;
+      if (data.zone === 'vals') pivotState.vals.splice(data.idx, 1);
+      else pivotState[data.zone].splice(data.idx, 1);
+      if (targetZone === 'vals') {
+        const isNum = PV_FIELDS[data.field].numeric && !PV_FIELDS[data.field].categorical;
+        pivotState.vals.push({field: data.field, agg: isNum ? 'sum' : 'count'});
+      } else if (targetZone === 'avail') pivotState.avail.push(data.field);
+      else pivotState[targetZone].push(data.field);
+      renderPivotPills();
+      renderPivot();
+    });
   });
-  btn.style.background = 'var(--bg-3)';
-  btn.style.color = 'var(--text-primary)';
-  renderPivot();
 }
 
-function togglePivotCol(col, btn) {
-  pivotCols[col] = !pivotCols[col];
-  btn.style.background = pivotCols[col] ? 'rgba(58,188,162,0.15)' : 'transparent';
-  btn.style.color = pivotCols[col] ? '#3ABCA2' : 'var(--text-secondary)';
-  renderPivot();
+function renderPivotPills() {
+  ['rows','cols','vals','avail'].forEach(zone => {
+    const el = document.getElementById('pv-' + zone + '-zone');
+    el.innerHTML = '';
+    pivotState[zone].forEach((item, idx) => {
+      const isVal = zone === 'vals';
+      const field = isVal ? item.field : item;
+      const pill = document.createElement('span');
+      pill.className = 'pv-pill ' + (zone === 'rows' ? 'row' : zone === 'cols' ? 'col' : zone === 'vals' ? 'val' : 'avail');
+      pill.draggable = true;
+      let inner = `<span class="drag">⠿</span>${PV_FIELDS[field].label}`;
+      if (isVal) inner += `<span class="agg" data-idx="${idx}">${item.agg.toUpperCase()}</span>`;
+      if (zone !== 'avail') inner += `<span class="x" data-zone="${zone}" data-idx="${idx}">×</span>`;
+      pill.innerHTML = inner;
+      pill.addEventListener('dragstart', e => {
+        e.dataTransfer.setData('text/plain', JSON.stringify({zone, idx, field}));
+        pill.classList.add('dragging');
+      });
+      pill.addEventListener('dragend', () => pill.classList.remove('dragging'));
+      el.appendChild(pill);
+    });
+  });
+  document.querySelectorAll('.pv-pill .x').forEach(x => {
+    x.addEventListener('click', e => {
+      e.stopPropagation();
+      const zone = x.dataset.zone;
+      const idx = parseInt(x.dataset.idx);
+      const item = pivotState[zone][idx];
+      const field = zone === 'vals' ? item.field : item;
+      pivotState[zone].splice(idx, 1);
+      if (!pivotState.avail.includes(field)) pivotState.avail.push(field);
+      renderPivotPills(); renderPivot();
+    });
+  });
+  document.querySelectorAll('.pv-pill .agg').forEach(a => {
+    a.addEventListener('click', e => {
+      e.stopPropagation();
+      const idx = parseInt(a.dataset.idx);
+      const cur = pivotState.vals[idx].agg;
+      pivotState.vals[idx].agg = cur === 'sum' ? 'count' : cur === 'count' ? 'avg' : 'sum';
+      renderPivotPills(); renderPivot();
+    });
+  });
 }
 
 function resetPivotFilters() {
@@ -550,216 +633,154 @@ function resetPivotFilters() {
   document.getElementById('pv-filter-group').value = '';
   document.getElementById('pv-filter-type').value = '';
   document.getElementById('pv-filter-segment').value = '';
-  document.getElementById('pv-filter-date').value = '';
-  renderPivot();
+  pivotState = {
+    rows: ['group','name'], cols: ['type'],
+    vals: [{field:'shares',agg:'sum'},{field:'pct',agg:'sum'}],
+    avail: ['segment','sharePrice','year','date','investment'], expanded: {}
+  };
+  renderPivotPills(); renderPivot();
 }
 
 function getFilteredPivotData() {
-  const search = (document.getElementById('pv-search')?.value || '').toLowerCase();
-  const grp = document.getElementById('pv-filter-group')?.value || '';
-  const typ = document.getElementById('pv-filter-type')?.value || '';
+  const s = (document.getElementById('pv-search')?.value || '').toLowerCase();
+  const g = document.getElementById('pv-filter-group')?.value || '';
+  const t = document.getElementById('pv-filter-type')?.value || '';
   const seg = document.getElementById('pv-filter-segment')?.value || '';
-  const dateRange = document.getElementById('pv-filter-date')?.value || '';
   return pivotRawData.filter(r => {
-    if (search && !r.name.toLowerCase().includes(search) && !r.group.toLowerCase().includes(search)) return false;
-    if (grp && r.group !== grp) return false;
-    if (typ && r.type !== typ) return false;
+    if (s && !r.name.toLowerCase().includes(s) && !r.group.toLowerCase().includes(s)) return false;
+    if (g && r.group !== g) return false;
+    if (t && r.type !== t) return false;
     if (seg && r.segment !== seg) return false;
-    if (dateRange && r.date) {
-      const yr = parseInt(r.date.slice(-4));
-      const [from, to] = dateRange.split('-').map(Number);
-      if (yr < from || yr > to) return false;
-    }
     return true;
   });
 }
 
-function pvTh(label) {
-  return `<th style="padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;">${label}</th>`;
+function pvAggregate(rows, valSpec) {
+  if (!rows.length) return null;
+  if (valSpec.agg === 'count') return new Set(rows.map(r => r.name)).size;
+  const vals = rows.map(r => r[valSpec.field]).filter(v => v != null && !isNaN(v));
+  if (!vals.length) return null;
+  if (valSpec.agg === 'sum') return vals.reduce((a,b) => a+b, 0);
+  if (valSpec.agg === 'avg') return vals.reduce((a,b) => a+b, 0) / vals.length;
+  return null;
 }
-function pvThL(label) {
-  return `<th style="padding:8px 12px;font-size:11px;color:var(--text-tertiary);font-weight:500;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--border);text-align:left;">${label}</th>`;
-}
-function pvTd(val, extra) {
-  return `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:right;color:var(--text-secondary);font-variant-numeric:tabular-nums;${extra||''}">${val}</td>`;
-}
-function pvTdL(val, extra) {
-  return `<td style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);text-align:left;${extra||''}">${val}</td>`;
+
+function pvFmt(v, valSpec) {
+  if (v == null) return '—';
+  if (valSpec.agg === 'count') return v.toString();
+  const f = PV_FIELDS[valSpec.field].fmt;
+  return f ? f(v) : v.toString();
 }
 
 function renderPivot() {
   const data = getFilteredPivotData();
   const thead = document.getElementById('pv-thead');
   const tbody = document.getElementById('pv-tbody');
+  const rows = pivotState.rows, cols = pivotState.cols, vals = pivotState.vals;
 
-  let headers = pvThL('Name');
-  if (pivotCols.shares) headers += pvTh('Shares');
-  if (pivotCols.pct) headers += pvTh('Ownership %');
-  if (pivotCols.investment) headers += pvTh('Investment');
-  if (pivotCols.price) headers += pvTh('Share price');
-  if (pivotCols.date) headers += pvTh('Date');
-  thead.innerHTML = `<tr>${headers}</tr>`;
-
-  const colCount = 1 + Object.values(pivotCols).filter(Boolean).length;
-
-  if (!data.length) {
-    tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center;padding:40px;color:var(--text-tertiary);">No records match current filters</td></tr>`;
+  if (!vals.length) {
+    thead.innerHTML = '';
+    tbody.innerHTML = '<tr><td style="text-align:center;padding:40px;color:var(--text-tertiary);">Drag at least one field into Values</td></tr>';
     return;
   }
 
-  let html = '';
-  const grandTotalShares = data.reduce((s, r) => s + r.shares, 0);
-
-  if (pivotMode === 'group') {
-    const groups = {};
-    data.forEach(r => {
-      const g = r.group || 'Ungrouped';
-      if (!groups[g]) groups[g] = [];
-      groups[g].push(r);
-    });
-    Object.entries(groups).sort((a,b) => {
-      const sa = a[1].reduce((s,r) => s+r.shares, 0);
-      const sb = b[1].reduce((s,r) => s+r.shares, 0);
-      return sb - sa;
-    }).forEach(([grp, rows]) => {
-      const gShares = rows.reduce((s,r) => s+r.shares, 0);
-      const gPct = grandTotalShares > 0 ? (gShares / grandTotalShares * 100).toFixed(2) : '0.00';
-      const isExp = pivotExpandAll || pivotExpanded[grp];
-      const investors = {};
-      rows.forEach(r => { if (!investors[r.name]) investors[r.name] = []; investors[r.name].push(r); });
-      const invCount = Object.keys(investors).length;
-      html += `<tr class="pv-toggle-row" data-key="${encodeURIComponent(grp)}" style="background:rgba(255,255,255,0.03);cursor:pointer;">`;
-      html += pvTdL(`<span style="font-size:11px;margin-right:6px;color:var(--text-tertiary);">${isExp ? '▼' : '▶'}</span><span style="font-weight:600;color:var(--text-primary);">${grp}</span><span style="font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(58,188,162,0.15);color:#3ABCA2;margin-left:8px;">${invCount}</span>`);
-      if (pivotCols.shares) html += pvTd(gShares.toLocaleString('en-IN'), 'color:var(--text-primary);font-weight:600;');
-      if (pivotCols.pct) html += pvTd(gPct + '%', 'color:var(--text-primary);font-weight:600;');
-      if (pivotCols.investment) html += pvTd('—');
-      if (pivotCols.price) html += pvTd('—');
-      if (pivotCols.date) html += pvTd('—');
-      html += '</tr>';
-      if (isExp) {
-        Object.entries(investors).sort((a,b) => {
-          const sa = a[1].reduce((s,r) => s+r.shares,0);
-          const sb = b[1].reduce((s,r) => s+r.shares,0);
-          return sb - sa;
-        }).forEach(([inv, invRows]) => {
-          const iShares = invRows.reduce((s,r) => s+r.shares, 0);
-          const iPct = grandTotalShares > 0 ? (iShares / grandTotalShares * 100).toFixed(2) : '0.00';
-          const isInvExp = pivotExpandAll || pivotExpanded[grp + '||' + inv];
-          html += `<tr class="pv-toggle-row" data-key="${encodeURIComponent(grp+'||'+inv)}" style="cursor:pointer;">`;
-          html += pvTdL(`<span style="padding-left:20px;"></span><span style="font-size:10px;margin-right:6px;color:var(--text-tertiary);">${isInvExp ? '▼' : '▶'}</span>${inv}`, 'color:var(--text-primary);');
-          if (pivotCols.shares) html += pvTd(iShares.toLocaleString('en-IN'));
-          if (pivotCols.pct) html += pvTd(iPct + '%');
-          if (pivotCols.investment) html += pvTd('—');
-          if (pivotCols.price) html += pvTd('—');
-          if (pivotCols.date) html += pvTd('—');
-          html += '</tr>';
-          if (isInvExp) {
-            invRows.sort((a,b) => new Date(a.date) - new Date(b.date)).forEach(r => {
-              html += '<tr>';
-              html += pvTdL(`<span style="padding-left:40px;color:var(--text-tertiary);font-size:11px;">↳ ${r.type}${r.date ? ' · ' + r.date : ''}</span>`);
-              if (pivotCols.shares) html += pvTd(r.shares.toLocaleString('en-IN'), 'font-size:12px;');
-              if (pivotCols.pct) html += pvTd((r.pct * 100).toFixed(4) + '%', 'font-size:12px;');
-              if (pivotCols.investment) html += pvTd(r.investment || '—', 'font-size:12px;');
-              if (pivotCols.price) html += pvTd(r.sharePrice > 0 ? '₹' + r.sharePrice.toLocaleString('en-IN') : '—', 'font-size:12px;');
-              if (pivotCols.date) html += pvTd(r.date || '—', 'font-size:12px;');
-              html += '</tr>';
-            });
-          }
-        });
-      }
-    });
-
-  } else {
-    const keys = pivotMode === 'type' ? 'type' : 'segment';
-    const buckets = {};
-    data.forEach(r => { const k = r[keys] || 'Unknown'; if (!buckets[k]) buckets[k] = []; buckets[k].push(r); });
-    Object.entries(buckets).sort((a,b) => b[1].reduce((s,r)=>s+r.shares,0) - a[1].reduce((s,r)=>s+r.shares,0)).forEach(([k, rows]) => {
-      const kShares = rows.reduce((s,r) => s+r.shares, 0);
-      const kPct = grandTotalShares > 0 ? (kShares / grandTotalShares * 100).toFixed(2) : '0.00';
-      const isExp = pivotExpandAll || pivotExpanded['bucket||' + k];
-      const invCount = new Set(rows.map(r => r.name)).size; 
-      html += `<tr class="pv-toggle-row" data-key="${encodeURIComponent('bucket||'+k)}" style="background:rgba(255,255,255,0.03);cursor:pointer;">`;
-      html += pvTdL(`<span style="font-size:11px;margin-right:6px;color:var(--text-tertiary);">${isExp ? '▼' : '▶'}</span><span style="font-weight:600;color:var(--text-primary);">${k}</span><span style="font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(58,188,162,0.15);color:#3ABCA2;margin-left:8px;">${invCount} investors</span>`);
-      if (pivotCols.shares) html += pvTd(kShares.toLocaleString('en-IN'), 'color:var(--text-primary);font-weight:600;');
-      if (pivotCols.pct) html += pvTd(kPct + '%', 'color:var(--text-primary);font-weight:600;');
-      if (pivotCols.investment) html += pvTd('—');
-      if (pivotCols.price) html += pvTd('—');
-      if (pivotCols.date) html += pvTd('—');
-      html += '</tr>';
-      if (isExp) {
-        const investors = {};
-        rows.forEach(r => { if (!investors[r.name]) investors[r.name] = []; investors[r.name].push(r); });
-        Object.entries(investors).sort((a,b) => b[1].reduce((s,r)=>s+r.shares,0) - a[1].reduce((s,r)=>s+r.shares,0)).forEach(([inv, invRows]) => {
-          const iShares = invRows.reduce((s,r) => s+r.shares, 0);
-          const iPct = grandTotalShares > 0 ? (iShares / grandTotalShares * 100).toFixed(2) : '0.00';
-          const invKey = 'bucket||' + k + '||' + inv;
-          const isInvExp = pivotExpandAll || pivotExpanded[invKey];
-          html += `<tr class="pv-toggle-row" data-key="${encodeURIComponent(invKey)}" style="cursor:pointer;">`;
-          html += pvTdL(`<span style="padding-left:20px;"></span><span style="font-size:10px;margin-right:6px;color:var(--text-tertiary);">${isInvExp ? '▼' : '▶'}</span><span style="color:var(--text-primary);">${inv}</span><span style="color:var(--text-tertiary);font-size:11px;margin-left:6px;">${invRows[0].group}</span>`);
-          if (pivotCols.shares) html += pvTd(iShares.toLocaleString('en-IN'));
-          if (pivotCols.pct) html += pvTd(iPct + '%');
-          if (pivotCols.investment) html += pvTd('—');
-          if (pivotCols.price) html += pvTd('—');
-          if (pivotCols.date) html += pvTd('—');
-          html += '</tr>';
-          if (isInvExp) {
-            invRows.sort((a,b) => new Date(a.date) - new Date(b.date)).forEach(r => {
-              html += '<tr>';
-              html += pvTdL(`<span style="padding-left:40px;color:var(--text-tertiary);font-size:11px;">↳ ${r.type}${r.date ? ' · ' + r.date : ''}</span>`);
-              if (pivotCols.shares) html += pvTd(r.shares.toLocaleString('en-IN'), 'font-size:12px;');
-              if (pivotCols.pct) html += pvTd((r.pct * 100).toFixed(4) + '%', 'font-size:12px;');
-              if (pivotCols.investment) html += pvTd(r.investment || '—', 'font-size:12px;');
-              if (pivotCols.price) html += pvTd(r.sharePrice > 0 ? '₹' + r.sharePrice.toLocaleString('en-IN') : '—', 'font-size:12px;');
-              if (pivotCols.date) html += pvTd(r.date || '—', 'font-size:12px;');
-              html += '</tr>';
-            });
-          }
-        });
-      }
-    });
+  const colCombos = cols.length === 0 ? [[]] : [];
+  if (cols.length) {
+    const combos = new Set();
+    data.forEach(r => combos.add(cols.map(c => r[c] || '—').join('||')));
+    [...combos].sort().forEach(c => colCombos.push(c.split('||')));
   }
 
-  const grandPct = grandTotalShares > 0 ? '100.00%' : '—';
-  html += `<tr style="border-top:1px solid var(--border);">`;
-  html += pvTdL('<span style="font-weight:700;color:var(--text-primary);">Grand total</span>');
-  if (pivotCols.shares) html += pvTd(grandTotalShares.toLocaleString('en-IN'), 'color:var(--text-primary);font-weight:700;');
-  if (pivotCols.pct) html += pvTd(grandPct, 'color:var(--text-primary);font-weight:700;');
-  if (pivotCols.investment) html += pvTd('—', 'color:var(--text-primary);font-weight:700;');
-  if (pivotCols.price) html += pvTd('—', 'color:var(--text-primary);font-weight:700;');
-  if (pivotCols.date) html += pvTd('—', 'color:var(--text-primary);font-weight:700;');
-  html += '</tr>';
+  let head = '';
+  if (cols.length) {
+    head += '<tr>';
+    head += `<th class="pv-corner" rowspan="2">${rows.map(r => PV_FIELDS[r].label).join(' → ') || '—'}</th>`;
+    colCombos.forEach(combo => head += `<th class="pv-colhead" colspan="${vals.length}">${combo.join(' · ')}</th>`);
+    head += `<th class="pv-colhead" colspan="${vals.length}" style="background:rgba(58,188,162,0.08);">Total</th>`;
+    head += '</tr><tr>';
+    colCombos.forEach(() => vals.forEach(v => head += `<th class="pv-colhead sub">${PV_FIELDS[v.field].label}<br><span style="font-size:8px;opacity:.6;">${v.agg}</span></th>`));
+    vals.forEach(v => head += `<th class="pv-colhead sub" style="background:rgba(58,188,162,0.08);">${PV_FIELDS[v.field].label}<br><span style="font-size:8px;opacity:.6;">${v.agg}</span></th>`);
+    head += '</tr>';
+  } else {
+    head += '<tr>';
+    head += `<th class="pv-corner">${rows.map(r => PV_FIELDS[r].label).join(' → ') || '—'}</th>`;
+    vals.forEach(v => head += `<th class="pv-colhead">${PV_FIELDS[v.field].label}<br><span style="font-size:8px;opacity:.6;">${v.agg}</span></th>`);
+    head += '</tr>';
+  }
+  thead.innerHTML = head;
 
-  tbody.innerHTML = html;
-   document.querySelectorAll('.pv-toggle-row').forEach(row => {
-    row.addEventListener('click', () => togglePivotGroup(decodeURIComponent(row.dataset.key)));
+  function groupBy(rowsData, fields, level, keyPrefix) {
+    if (!fields.length) return [{key: keyPrefix, data: rowsData, level}];
+    const map = {};
+    rowsData.forEach(r => { const k = r[fields[0]] || '—'; (map[k] = map[k] || []).push(r); });
+    let out = [];
+    Object.entries(map).sort((a,b) => {
+      const sa = a[1].reduce((s,r) => s + (r.shares||0), 0);
+      const sb = b[1].reduce((s,r) => s + (r.shares||0), 0);
+      return sb - sa;
+    }).forEach(([k, rs]) => {
+      const nkey = keyPrefix + '||' + k;
+      out.push({key: nkey, label: k, data: rs, level, field: fields[0]});
+      if (fields.length > 1 && pivotState.expanded[nkey] !== false) {
+        out = out.concat(groupBy(rs, fields.slice(1), level + 1, nkey));
+      }
+    });
+    return out;
+  }
+
+  const tree = rows.length ? groupBy(data, rows, 0, '') : [{key: 'all', data, level: 0, label: 'All'}];
+
+  let body = '';
+  tree.forEach(node => {
+    const cls = node.level === 0 ? 'pv-rowgroup' : node.level === 1 ? 'pv-rowl1' : 'pv-rowl2';
+    const isCollapsed = pivotState.expanded[node.key] === false;
+    const canExpand = node.level < rows.length - 1;
+    const caretHtml = canExpand ? `<span class="pv-caret" data-key="${encodeURIComponent(node.key)}">${isCollapsed ? '▶' : '▼'}</span>` : '';
+    body += `<tr class="${cls}"><td>${caretHtml}${node.label || 'All'}</td>`;
+    if (cols.length) {
+      colCombos.forEach(combo => {
+        const subset = node.data.filter(r => cols.every((c,i) => (r[c] || '—') === combo[i]));
+        vals.forEach(v => body += `<td>${pvFmt(pvAggregate(subset, v), v)}</td>`);
+      });
+      vals.forEach(v => body += `<td style="background:rgba(58,188,162,0.04);font-weight:500;">${pvFmt(pvAggregate(node.data, v), v)}</td>`);
+    } else {
+      vals.forEach(v => body += `<td>${pvFmt(pvAggregate(node.data, v), v)}</td>`);
+    }
+    body += '</tr>';
   });
-  document.getElementById('pv-footer').textContent = `${data.length} rows · ${new Set(data.map(r=>r.name)).size} investors · live from Investor SFT`;
-}
 
-function togglePivotGroup(key) {
-  pivotExpanded[key] = !pivotExpanded[key];
-  renderPivot();
-}
+  body += '<tr class="pv-grand"><td>Grand total</td>';
+  if (cols.length) {
+    colCombos.forEach(combo => {
+      const subset = data.filter(r => cols.every((c,i) => (r[c] || '—') === combo[i]));
+      vals.forEach(v => body += `<td>${pvFmt(pvAggregate(subset, v), v)}</td>`);
+    });
+    vals.forEach(v => body += `<td style="background:rgba(58,188,162,0.08);">${pvFmt(pvAggregate(data, v), v)}</td>`);
+  } else {
+    vals.forEach(v => body += `<td>${pvFmt(pvAggregate(data, v), v)}</td>`);
+  }
+  body += '</tr>';
+  tbody.innerHTML = body;
 
-function togglePivotExpandAll(checked) {
-  pivotExpandAll = checked;
-  pivotExpanded = {};
-  renderPivot();
-}
+  document.querySelectorAll('.pv-caret').forEach(c => {
+    c.addEventListener('click', () => {
+      const k = decodeURIComponent(c.dataset.key);
+      pivotState.expanded[k] = pivotState.expanded[k] === false ? true : false;
+      renderPivot();
+    });
+  });
 
-window._pvToggle = function(key) {
-  togglePivotGroup(key);
-};
+  document.getElementById('pv-footer').textContent = `${data.length} rows · ${new Set(data.map(r => r.name)).size} investors · live from Investor SFT`;
+}
 
 function downloadPivotCSV() {
   const data = getFilteredPivotData();
-  const headers = ['Name','Group','Type','Segment','Shares','Ownership %','Investment','Share Price','Date'];
-  const rows = data.map(r => [r.name, r.group, r.type, r.segment, r.shares, (r.pct*100).toFixed(4)+'%', r.investment, r.sharePrice, r.date]);
-  const csv = [headers, ...rows].map(r => r.map(v => '"'+(v||'')+'\"').join(',')).join('\n');
+  const headers = ['Name','Group','Type','Segment','Share Price','Date','Shares','Investment','Ownership %'];
+  const rows = data.map(r => [r.name, r.group, r.type, r.segment, r.sharePrice, r.date, r.shares, r.investment, (r.pct*100).toFixed(4)+'%']);
+  const csv = [headers, ...rows].map(r => r.map(v => '"'+(v||'')+'"').join(',')).join('\n');
   const a = document.createElement('a'); a.href = 'data:text/csv,' + encodeURIComponent(csv);
   a.download = 'snackible_investor_pivot.csv'; a.click();
 }
-
 /* ---- Boot ---- */
 
 document.addEventListener('DOMContentLoaded', () => {
