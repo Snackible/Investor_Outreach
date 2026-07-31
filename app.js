@@ -13,7 +13,7 @@ function initTabs() {
       const panel = document.getElementById('sub-' + sub);
       if (panel) panel.classList.add('active');
        if (sub === 'captable') { setTimeout(() => { renderPreMoneyTable(); loadPostMoneyCapTable(); }, 10); }
-      if (sub === 'investorhistory') setTimeout(initInvestorHistory, 10);
+      if (sub === 'investorhistory') setTimeout(() => { initInvestorHistory(); loadFundingHistorySheet(); }, 10);
        if (sub === 'allotment') loadAllotmentStatus();
       if (sub === 'investorpivot') loadInvestorPivot();
       if (sub === 'bridgeround') loadBridgeRound();
@@ -443,6 +443,50 @@ function renderIHDrill() {
     + '<td style="text-align:right">' + totalShares.toLocaleString('en-IN') + '</td>'
     + '<td style="text-align:right">—</td>';
   tbody.appendChild(tr);
+}
+
+/* ---- Funding History Summary (sheet-driven) ---- */
+let fhSheetLoaded = false;
+
+function loadFundingHistorySheet() {
+  if (fhSheetLoaded) return;
+  fetch(APPS_SCRIPT_URL + '?action=getFundingHistorySheet')
+    .then(r => r.json())
+    .then(json => {
+      renderFundingHistorySheet(json.data || [], json.currentValuation || '');
+      fhSheetLoaded = true;
+    })
+    .catch(() => {
+      const el = document.getElementById('fhRoundsList');
+      if (el) el.innerHTML = '<p style="color:#E35C25;font-size:12px;">Failed to load funding history summary.</p>';
+    });
+}
+
+function renderFundingHistorySheet(rounds, currentVal) {
+  document.getElementById('fhCurrentVal').textContent = currentVal || '—';
+  const html = rounds.map(r => {
+    const amt = r.total != null ? r.total : r.lines.reduce((s,l) => s + l.amount, 0);
+    const linesHtml = r.lines.map(l =>
+      `<div style="display:flex;justify-content:space-between;padding:5px 26px;font-size:12px;"><span style="color:var(--text-tertiary);">${l.label}</span><span style="color:var(--text-primary);font-variant-numeric:tabular-nums;">₹${l.amount.toFixed(2)} Cr</span></div>`
+    ).join('');
+    const totalHtml = (r.total != null && r.lines.length > 1)
+      ? `<div style="display:flex;justify-content:space-between;padding:8px 26px 5px;font-size:12px;border-top:0.5px dashed rgba(255,255,255,0.08);margin-top:4px;"><span style="color:var(--text-primary);font-weight:500;">Total investment raised</span><span style="color:var(--text-primary);font-variant-numeric:tabular-nums;">₹${r.total.toFixed(2)} Cr</span></div>`
+      : '';
+    const valHtml = r.valuation != null
+      ? `<div style="display:flex;justify-content:space-between;padding:5px 26px;font-size:12px;font-style:italic;"><span style="color:#E35C25;">Valuation</span><span style="color:#E35C25;font-variant-numeric:tabular-nums;">₹${r.valuation.toFixed(2)} Cr</span></div>`
+      : '';
+    return `
+      <div style="margin-bottom:14px;">
+        <div style="display:flex;align-items:baseline;gap:10px;padding:8px 10px;background:rgba(58,188,162,0.06);border-radius:6px;margin-bottom:6px;">
+          <span style="font-size:11px;color:var(--text-tertiary);font-variant-numeric:tabular-nums;min-width:14px;">${r.srNo}</span>
+          <span style="font-size:13px;font-weight:500;flex:1;color:var(--text-primary);">${r.name}</span>
+          <span style="font-size:11px;color:var(--text-secondary);background:rgba(255,255,255,0.05);padding:2px 8px;border-radius:4px;">${r.year}</span>
+          <span style="font-size:13px;font-weight:500;color:#3ABCA2;font-variant-numeric:tabular-nums;">₹${amt.toFixed(2)} Cr</span>
+        </div>
+        ${linesHtml}${totalHtml}${valHtml}
+      </div>`;
+  }).join('');
+  document.getElementById('fhRoundsList').innerHTML = html;
 }
 
 /* ---- Share Allotment Status ---- */
