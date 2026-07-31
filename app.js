@@ -942,8 +942,10 @@ function renderBridgeRound() {
   const canvas = document.getElementById('br-donut');
   const ctx = canvas.getContext('2d');
   let startAngle = -Math.PI/2;
-  const cx = 60, cy = 60, r = 45, inner = 28;
-  ctx.clearRect(0,0,120,120);
+  
+  const cx = 90, cy = 90, r = 75, inner = 50; 
+  ctx.clearRect(0,0,180,180);
+  
   segEntries.forEach(([seg,vals],i) => {
     const slice = (vals.investment/total) * Math.PI * 2;
     ctx.beginPath();
@@ -954,26 +956,29 @@ function renderBridgeRound() {
     ctx.fill();
     startAngle += slice;
   });
+  
   ctx.beginPath();
   ctx.arc(cx,cy,inner,0,Math.PI*2);
   ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg-1') || '#111722';
   ctx.fill();
-  ctx.fillStyle = '#F2F4F7';
-  ctx.font = 'bold 13px Inter';
+  
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 18px Inter';
   ctx.textAlign = 'center';
-  ctx.fillText(investors.length, cx, cy+2);
-  ctx.font = '9px Inter';
-  ctx.fillStyle = '#667085';
-  ctx.fillText('investors', cx, cy+13);
+  ctx.fillText(investors.length, cx, cy+4);
+  ctx.font = '11px Inter';
+  ctx.fillStyle = '#9AA4B2';
+  ctx.fillText('investors', cx, cy+18);
 
-  document.getElementById('br-legend').innerHTML = segEntries.map(([seg,vals],i) =>
-    `<div style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-secondary);margin-bottom:7px;">
-      <span style="width:9px;height:9px;border-radius:2px;background:${segColors[i%segColors.length]};flex-shrink:0;display:inline-block;"></span>
-      <span>${seg}</span>
-      <span style="margin-left:auto;padding-left:10px;color:var(--text-primary);font-weight:500;">${brFmt(vals.investment)}</span>
-    </div>`
-  ).join('');
-
+  document.getElementById('br-legend').innerHTML = segEntries.map(([seg,vals],i) => {
+    const pct = total > 0 ? ((vals.investment/total)*100).toFixed(0) + '%' : '0%';
+    return `<div style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-primary);margin-bottom:10px;font-weight:500;">
+      <span style="width:12px;height:12px;border-radius:3px;background:${segColors[i%segColors.length]};flex-shrink:0;display:inline-block;"></span>
+      <span style="flex:1;">${seg}</span>
+      <span style="color:var(--text-secondary);font-variant-numeric:tabular-nums;width:30px;text-align:right;">${pct}</span>
+      <span style="color:#FFFFFF;font-weight:600;font-variant-numeric:tabular-nums;width:70px;text-align:right;">${brFmt(vals.investment)}</span>
+    </div>`;
+  }).join('');
   const tbody = document.getElementById('br-tbody');
   tbody.innerHTML = investors.map(inv => {
     const pct = total > 0 ? (inv.investment/total*100) : 0;
