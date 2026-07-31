@@ -962,12 +962,12 @@ function renderBridgeRound() {
   ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg-1') || '#111722';
   ctx.fill();
   
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = '#F2F4F7'; // Matches var(--text-primary) used in the legend
   ctx.font = 'bold 18px Inter';
   ctx.textAlign = 'center';
   ctx.fillText(investors.length, cx, cy+4);
   ctx.font = '11px Inter';
-  ctx.fillStyle = '#9AA4B2';
+  ctx.fillStyle = '#9AA4B2'; // Matches var(--text-secondary) used in the legend
   ctx.fillText('investors', cx, cy+18);
 
   document.getElementById('br-legend').innerHTML = segEntries.map(([seg,vals],i) => {
