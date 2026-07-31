@@ -167,6 +167,20 @@
       </div>
     </div>
 
+    <section id="fhSummarySection" style="margin-top:24px;background:var(--bg-1);border:0.5px solid rgba(255,255,255,0.08);border-radius:12px;padding:20px 24px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;padding-bottom:14px;border-bottom:0.5px solid rgba(255,255,255,0.06);">
+        <div>
+          <p style="font-size:15px;font-weight:500;margin:0 0 4px;color:var(--text-primary);">Funding history summary</p>
+          <p style="font-size:11px;color:var(--text-tertiary);margin:0;">Live from Funding History sheet</p>
+        </div>
+        <div style="display:flex;align-items:baseline;gap:6px;">
+          <span style="font-size:10px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.04em;">Current round valuation</span>
+          <span id="fhCurrentVal" style="font-size:20px;font-weight:500;color:#FBAE25;">—</span>
+        </div>
+      </div>
+      <div id="fhRoundsList"></div>
+    </section>
+
     <div class="card">
       <div class="card-title" style="margin-bottom:12px;">Funding rounds summary</div>
       <div class="ih-pill-group" id="ihPillGroup"></div>
