@@ -48,23 +48,23 @@ export function Bridge() {
       {investors.length > 0 && (
         <>
           <div className="kpis">
-            <div><small>Total raised</small><b>{fmtCr(total)}</b><em>Bridge round · ongoing</em></div>
-            <div><small>Investors</small><b>{investors.length}</b><em>unique shareholders</em></div>
-            <div><small>Average cheque</small><b>{fmtCr(total / investors.length)}</b><em>per investor</em></div>
+            <div><small>Total raised</small><b className="hi">{fmtCr(total)}</b><em>Bridge Round · Ongoing</em></div>
+            <div><small>Investors</small><b>{investors.length}</b><em>Unique shareholders</em></div>
+            <div><small>Avg cheque</small><b>{fmtCr(total / investors.length)}</b><em>Per investor</em></div>
             <div><small>Largest cheque</small><b>{fmtCr(top.investment)}</b><em>{top.name}</em></div>
           </div>
 
           <div className="cols even">
             <section className="panel">
               <div className="panel-head">
-                <h2>Raise progress</h2>
+                <h2>Raise progress &amp; cheque distribution</h2>
                 <span>{Math.round((total / TARGET) * 100)}% of ₹6 Cr target</span>
               </div>
               <div className="meter big"><i style={{ width: `${pct}%` }} /></div>
               <p className="panel-foot">
                 {fmtCr(total)} raised · {total >= TARGET ? `${fmtCr(total - TARGET)} above target` : `${fmtCr(TARGET - total)} to go`}
               </p>
-              <h3 className="mini">Cheque size</h3>
+              <h3 className="mini">Cheque size distribution</h3>
               {BANDS.map((b, i) => (
                 <div className="score-row band" key={b.label}>
                   <span>{b.label}</span>
@@ -77,7 +77,6 @@ export function Bridge() {
             <section className="panel">
               <div className="panel-head">
                 <h2>By segment</h2>
-                <span>share of the round</span>
               </div>
               <div className="donut-row">
                 <svg viewBox="0 0 120 120" className="donut" role="img" aria-label="Round split by segment">
@@ -109,7 +108,7 @@ export function Bridge() {
 
           <section className="panel">
             <div className="panel-head">
-              <h2>All investors · bridge round</h2>
+              <h2>All investors · Bridge Round</h2>
               <span>
                 <button type="button" className="btn btn-line" onClick={reload}>Refresh</button>{" "}
                 <button type="button" className="btn btn-line" onClick={csv}>Download CSV</button>

@@ -28,7 +28,7 @@ function PreMoney() {
   return (
     <section className="panel">
       <div className="panel-head">
-        <h2>Pre-money cap table</h2>
+        <h2>Pre money cap table <span className="badge warn">Pre money</span></h2>
         <button type="button" className="btn btn-line" onClick={csv}>Download CSV</button>
       </div>
       <div className="table-wrap">
@@ -93,7 +93,7 @@ function PostMoney() {
   return (
     <section className="panel">
       <div className="panel-head">
-        <h2>Post-money cap table</h2>
+        <h2>Post money cap table <span className="badge">Live</span></h2>
         <span>Live from the sheet · edit the highlighted row to model a new investor</span>
       </div>
       <div className="filters">

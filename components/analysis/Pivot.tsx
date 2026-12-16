@@ -199,8 +199,7 @@ export function Pivot() {
 
       <section className="panel">
         <div className="panel-head">
-          <h2>Investor pivot</h2>
-          <span>{raw.length ? `${raw.length} rows · live` : "live from the sheet"}</span>
+          <h2>Investor Pivot <span className="badge">{raw.length ? `${raw.length} rows · Live` : "Live"}</span></h2>
         </div>
         <Status loading={loading} error={error} />
         {raw.length > 0 && (

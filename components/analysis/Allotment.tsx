@@ -25,10 +25,8 @@ export function Allotment() {
   return (
     <section className="panel">
       <div className="panel-head">
-        <h2>Share allotment status</h2>
-        <span>{all.length ? `${shown.length} of ${all.length} records · live` : "live from the sheet"}</span>
-      </div>
-      <div className="filters">
+        <h2>Share Allotment Status <span className="badge">{all.length ? `${shown.length} records · Live` : "Live"}</span></h2>
+        <div className="filters tight">
         <select className="inline" aria-label="Depository" value={dp} onChange={(e) => setDp(e.target.value)}>
           <option value="">All DPs</option>
           <option value="NSDL">NSDL</option>
@@ -43,6 +41,7 @@ export function Allotment() {
           {statuses.map((s) => <option key={s}>{s}</option>)}
         </select>
         <button type="button" className="btn btn-line" onClick={csv} disabled={!shown.length}>Download CSV</button>
+        </div>
       </div>
       <Status loading={loading} error={error} empty={!loading && !error && shown.length === 0} />
       {shown.length > 0 && (
@@ -50,12 +49,12 @@ export function Allotment() {
           <table>
             <thead>
               <tr>
-                <th>Sr</th>
+                <th>Sr. No.</th>
                 <th>Date</th>
                 <th>Type</th>
-                <th>Investor</th>
+                <th>Investor Name</th>
                 <th>DP</th>
-                <th className="num">Shares issued</th>
+                <th className="num">Shares Issued</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -64,11 +63,11 @@ export function Allotment() {
                 <tr key={i}>
                   <td className="muted">{r.srNo}</td>
                   <td className="muted">{r.dateOfAllotment}</td>
-                  <td>{r.typeOfSecurity}</td>
+                  <td><span className="tag">{r.typeOfSecurity}</span></td>
                   <td><b>{r.name}</b></td>
-                  <td className="muted">{r.dp}</td>
+                  <td><span className="tag dim">{r.dp}</span></td>
                   <td className="num">{fmtNum(Number(r.sharesIssued))}</td>
-                  <td className={tone(r.status)}>{r.status}</td>
+                  <td className={`status ${tone(r.status)}`}>● {r.status}</td>
                 </tr>
               ))}
             </tbody>
