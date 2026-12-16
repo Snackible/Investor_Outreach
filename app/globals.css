@@ -688,3 +688,9 @@ td.status.muted { color: var(--muted); }
 @media (max-width: 900px) { .cols.even { grid-template-columns: minmax(0, 1fr); } .kpis.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .panel-head h2 .badge { font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: .05em; padding: 4px 8px; margin-left: 10px; border: 0; border-radius: 6px; position: relative; top: -1px; }
+
+/* Analysis data colours stay as in the old dashboard (teal, amber, orange); blue is only the section accent */
+[data-section="analysis"] .meter i { background: #fbae25; }
+[data-section="analysis"] .meter.big i { background: #3abca2; }
+[data-section="analysis"] .band i { background: var(--band, #3abca2) !important; }
+[data-section="analysis"] .pv-table .total { background: rgba(58, 188, 162, 0.08); }

@@ -68,7 +68,7 @@ export function Bridge() {
               {BANDS.map((b, i) => (
                 <div className="score-row band" key={b.label}>
                   <span>{b.label}</span>
-                  <i style={{ width: `${(counts[i] / maxCount) * 100}%` }} />
+                  <i style={{ width: `${(counts[i] / maxCount) * 100}%`, ["--band" as string]: ["#3abca2", "#3abca2", "#fbae25", "#e35c25"][i] }} />
                   <b>{counts[i]}</b>
                 </div>
               ))}

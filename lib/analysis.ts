@@ -31,7 +31,7 @@ export const fmtNum = (n: number) => Math.round(n).toLocaleString("en-IN");
 export const dash = (n: number) => (n > 0 ? n.toLocaleString("en-IN") : "–");
 export const toNumber = (v: unknown) => parseFloat(String(v ?? "").replace(/[₹,\s]/g, "")) || 0;
 
-export const PALETTE = ["#2A78D6", "#FBAE25", "#4DA6E8", "#F7C05C", "#1B4F9C", "#FFD98A", "#85B7EB", "#C98A0E", "#0F3A78", "#B0D970", "#5DCAA5", "#9FE1CB", "#A2C9FF", "#E8A4C9", "#C77BE0", "#7ED9C6", "#FF8FA3", "#D4B4F0", "#F5A97F", "#6BC4B8", "#82D8A6", "#9BD8E1"];
+export const PALETTE = ["#3ABCA2", "#FBAE25", "#E35C25", "#5DCAA5", "#2a78d6", "#85B7EB", "#9FE1CB", "#F7C05C", "#EC7A47", "#4DA6E8", "#B0D970", "#C77BE0", "#7ED9C6", "#FFB84D", "#A2C9FF", "#FF8FA3", "#82D8A6", "#D4B4F0", "#F5A97F", "#6BC4B8", "#E8A4C9", "#9BD8E1"];
 
 export function downloadCsv(filename: string, rows: (string | number)[][]) {
   const csv = rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
