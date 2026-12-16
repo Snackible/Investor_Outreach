@@ -686,3 +686,5 @@ td.status.muted { color: var(--muted); }
 .kpis b.hi { color: #3abca2; }
 .cols > .panel:first-child { min-width: 0; }
 @media (max-width: 900px) { .cols.even { grid-template-columns: minmax(0, 1fr); } .kpis.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.panel-head h2 .badge { font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: .05em; padding: 4px 8px; margin-left: 10px; border: 0; border-radius: 6px; position: relative; top: -1px; }
