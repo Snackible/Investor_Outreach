@@ -141,7 +141,10 @@ export default async function Overview({ searchParams }: { searchParams: Promise
                           <StageChip stage={e.stage} raw={e.rawStage} />
                         </td>
                         <td className="hide-sm note">{e.remarks || "–"}</td>
-                        <td className="num due muted">{e.last ? shortDate(e.last) : "–"}</td>
+                        <td className="num due muted">
+                          {e.last ? shortDate(e.last) : "–"}
+                          <span className="row-chevron" aria-hidden="true">›</span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

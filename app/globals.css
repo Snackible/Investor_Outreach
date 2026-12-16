@@ -4,15 +4,15 @@
   --font-body: var(--font-saira), system-ui, sans-serif;
   --font-display: var(--font-saira-condensed), var(--font-saira), sans-serif;
 
-  /* Colour theme: purple (default) */
-  --shell: #3b0a78;
-  --shell-ink: #ffffff;
-  --shell-muted: #d8c9f2;
-  --bat: #e6007e;
+  /* Colour theme: dashboard-matched (teal/amber/navy, from snackible-investor-dashboard) */
+  --shell: #111722;
+  --shell-ink: #f2f4f7;
+  --shell-muted: #9aa4b2;
+  --bat: #e35c25;
   --bat-ink: #ffffff;
-  --proj: #00b3e6;
-  --action: #ffd100;
-  --action-ink: #1a1030;
+  --proj: #3abca2;
+  --action: #fbae25;
+  --action-ink: #111722;
 
   /* Light mode */
   --ground: #f4f2f8;
@@ -26,9 +26,9 @@
   --bug-muted: #b8aecf;
   --bug-rule: #3a2e55;
   --bug-behind: #ff6fae;
-  --late: #b4005c;
-  --ok: #0c7a4f;
-  --warn: #9a5b00;
+  --late: #b23c14;
+  --ok: #2f9c86;
+  --warn: #92650b;
   --target: #c9c1da;
   --field: #ffffff;
   --field-rule: #cfc7de;
@@ -396,6 +396,8 @@ tbody tr:has(.row-link) { cursor: pointer; }
 tbody tr:has(.row-link):hover td { background: var(--chip); }
 tbody tr:has(.row-link:focus-visible) { outline: 3px solid var(--action); outline-offset: -3px; }
 td a:not(.row-link) { position: relative; z-index: 1; }
+.row-chevron { margin-left: 6px; color: var(--proj); opacity: 0.6; }
+tbody tr:has(.row-link):hover .row-chevron { opacity: 1; }
 a.score-row { color: inherit; text-decoration: none; }
 a.score-row:hover span:first-child { text-decoration: underline; }
 .panel-head a:hover { color: var(--ink); }

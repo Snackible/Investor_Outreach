@@ -21,6 +21,9 @@ export function Nav() {
           {l.label}
         </Link>
       ))}
+      <a href="/captable/index.html" target="_blank" rel="noreferrer">
+        Cap Table
+      </a>
     </nav>
   );
 }
