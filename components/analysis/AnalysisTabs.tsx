@@ -8,11 +8,11 @@ import { Pivot } from "./Pivot";
 import { Bridge } from "./Bridge";
 
 export const TABS = [
-  { id: "cap-table", label: "Cap table" },
-  { id: "funding", label: "Funding history" },
-  { id: "allotment", label: "Share allotment" },
-  { id: "pivot", label: "Investor pivot" },
-  { id: "bridge", label: "Bridge round" },
+  { id: "cap-table", label: "Cap Table" },
+  { id: "funding", label: "Funding History" },
+  { id: "allotment", label: "Share Allotment" },
+  { id: "pivot", label: "Investor Pivot" },
+  { id: "bridge", label: "Bridge Round" },
 ] as const;
 
 export function AnalysisTabs({ initial }: { initial: string }) {
@@ -23,9 +23,9 @@ export function AnalysisTabs({ initial }: { initial: string }) {
   };
   return (
     <>
-      <div className="filters" role="group" aria-label="Analysis view">
+      <div className="seg-tabs" role="group" aria-label="Analysis view">
         {TABS.map((t) => (
-          <button key={t.id} type="button" className="chip" aria-pressed={tab === t.id} onClick={() => pick(t.id)}>
+          <button key={t.id} type="button" className="seg-tab" aria-pressed={tab === t.id} onClick={() => pick(t.id)}>
             {t.label}
           </button>
         ))}
