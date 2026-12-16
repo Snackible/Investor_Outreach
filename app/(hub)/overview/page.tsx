@@ -72,7 +72,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
             <div className="range" role="group" aria-label="Weeks shown">
               <span className="range-label">Show</span>
               {WEEK_OPTIONS.map((w) => (
-                <Link key={w} className="chip" aria-pressed={w === count} href={w === 12 ? "/" : `/?weeks=${w}`} scroll={false}>
+                <Link key={w} className="chip" aria-pressed={w === count} href={w === 12 ? "/overview" : `/overview?weeks=${w}`} scroll={false}>
                   {w} weeks
                 </Link>
               ))}

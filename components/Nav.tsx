@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  { href: "/", label: "Overview" },
+  { href: "/", label: "Analysis" },
+  { href: "/overview", label: "Outreach" },
   { href: "/check", label: "Check a list" },
   { href: "/campaigns", label: "Campaigns" },
   { href: "/pipeline", label: "Pipeline" },
@@ -21,9 +22,6 @@ export function Nav() {
           {l.label}
         </Link>
       ))}
-      <a href="/captable/index.html" target="_blank" rel="noreferrer">
-        Cap Table
-      </a>
     </nav>
   );
 }
