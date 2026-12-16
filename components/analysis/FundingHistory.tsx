@@ -1,0 +1,180 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { fmtCr, fmtInr, fmtNum, PALETTE, type FundingRound, type FundingRow } from "@/lib/analysis";
+import { useSheet } from "./useSheet";
+import { Status } from "./Status";
+
+function Chart({ rows }: { rows: FundingRow[] }) {
+  const { rounds, groups, grid, max } = useMemo(() => {
+    const first: Record<string, number> = {};
+    const byGroup: Record<string, number> = {};
+    for (const r of rows) {
+      if (!r.round) continue;
+      const t = r.date ? new Date(r.date).getTime() : Infinity;
+      if (first[r.round] === undefined || t < first[r.round]) first[r.round] = t;
+      byGroup[r.group] = (byGroup[r.group] ?? 0) + r.investment;
+    }
+    const rounds = Object.keys(first).sort((a, b) => first[a] - first[b]);
+    const groups = Object.keys(byGroup).sort((a, b) => byGroup[b] - byGroup[a]);
+    const grid = rounds.map((rd) => groups.map((g) => rows.filter((r) => r.round === rd && r.group === g).reduce((s, r) => s + r.investment, 0)));
+    return { rounds, groups, grid, max: Math.max(1, ...grid.map((c) => c.reduce((a, b) => a + b, 0))) };
+  }, [rows]);
+
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>Capital raised per round</h2>
+        <span>by investor group</span>
+      </div>
+      <div className="legend">
+        {groups.map((g, i) => (
+          <span key={g}><i style={{ background: PALETTE[i % PALETTE.length] }} />{g}</span>
+        ))}
+      </div>
+      <div className="stackchart" role="img" aria-label="Stacked bars of capital raised per round, split by investor group">
+        {rounds.map((rd, ci) => {
+          const total = grid[ci].reduce((a, b) => a + b, 0);
+          return (
+            <div className="stackcol" key={rd}>
+              <b>{fmtCr(total)}</b>
+              <div className="stackbar" style={{ height: `${(total / max) * 100}%` }}>
+                {groups.map((g, gi) =>
+                  grid[ci][gi] > 0 ? <span key={g} title={`${g}: ${fmtCr(grid[ci][gi])}`} style={{ flexGrow: grid[ci][gi], background: PALETTE[gi % PALETTE.length] }} /> : null,
+                )}
+              </div>
+              <small>{rd}</small>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Drill({ rows }: { rows: FundingRow[] }) {
+  const [round, setRound] = useState("All");
+  const [year, setYear] = useState("All");
+  const rounds = useMemo(() => {
+    const first: Record<string, number> = {};
+    for (const r of rows) if (r.round) first[r.round] = Math.min(first[r.round] ?? Infinity, r.date ? new Date(r.date).getTime() : Infinity);
+    return Object.keys(first).sort((a, b) => first[a] - first[b]);
+  }, [rows]);
+  const years = useMemo(() => [...new Set(rows.map((r) => String(r.year ?? "")).filter(Boolean))].sort(), [rows]);
+  const shown = rows.filter((r) => (round !== "All" ? r.round === round : year === "All" || String(r.year) === year));
+  const amount = shown.reduce((s, r) => s + r.investment, 0);
+  const shares = shown.reduce((s, r) => s + r.shares, 0);
+
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>Funding rounds</h2>
+        <span>{shown.length} investors in view</span>
+      </div>
+      <div className="filters" role="group" aria-label="Round">
+        {["All", ...rounds].map((r) => (
+          <button key={r} type="button" className="chip" aria-pressed={round === r} onClick={() => { setRound(r); setYear("All"); }}>{r}</button>
+        ))}
+      </div>
+      <div className="filters" role="group" aria-label="Year">
+        {["All", ...years].map((y) => (
+          <button key={y} type="button" className="chip" aria-pressed={year === y} onClick={() => { setYear(y); setRound("All"); }}>{y}</button>
+        ))}
+      </div>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Investor</th>
+              <th>Group</th>
+              <th>Round</th>
+              <th className="num">Date</th>
+              <th className="num">Amount</th>
+              <th className="num">Shares</th>
+              <th className="num">Price/share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((r, i) => (
+              <tr key={i}>
+                <td>{r.name}</td>
+                <td className="muted">{r.group}</td>
+                <td className="muted">{r.round}</td>
+                <td className="num muted">{r.date || r.year || "–"}</td>
+                <td className="num">{fmtCr(r.investment)}</td>
+                <td className="num">{fmtNum(r.shares)}</td>
+                <td className="num">{fmtInr(r.sharePrice)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Total</td>
+              <td /><td /><td />
+              <td className="num">{fmtCr(amount)}</td>
+              <td className="num">{fmtNum(shares)}</td>
+              <td />
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function Summary() {
+  const { data, error, loading } = useSheet<{ data: FundingRound[]; currentValuation?: string }>("getFundingHistorySheet");
+  const rounds = data?.data ?? [];
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>Funding history summary</h2>
+        <span>
+          Current round valuation <b className="figure">{data?.currentValuation || "–"}</b>
+        </span>
+      </div>
+      <Status loading={loading} error={error} />
+      {rounds.map((r) => {
+        const amt = r.total ?? r.lines.reduce((s, l) => s + l.amount, 0);
+        return (
+          <dl className="round" key={`${r.srNo}-${r.name}`}>
+            <dt>
+              <span className="muted">{r.srNo}</span>
+              <b>{r.name}</b>
+              <span className="muted">{r.year}</span>
+              <b className="figure">₹{amt.toFixed(2)} Cr</b>
+            </dt>
+            {r.lines.map((l) => (
+              <dd key={l.label}><span className="muted">{l.label}</span><span>₹{l.amount.toFixed(2)} Cr</span></dd>
+            ))}
+            {r.valuation != null && <dd className="val"><span>Valuation</span><span>₹{r.valuation.toFixed(2)} Cr</span></dd>}
+          </dl>
+        );
+      })}
+    </section>
+  );
+}
+
+export function FundingHistory() {
+  const { data, error, loading } = useSheet<{ data: FundingRow[] }>("getFundingHistoryData");
+  const rows = data?.data ?? [];
+  const raised = rows.reduce((s, r) => s + r.investment, 0);
+  const roundCount = new Set(rows.map((r) => r.round).filter(Boolean)).size;
+  return (
+    <div className="stack">
+      <div className="kpis">
+        <div><small>Total raised</small><b>{raised ? fmtCr(raised) : "–"}</b><em>across {roundCount || "–"} rounds</em></div>
+        <div><small>Investors</small><b>{new Set(rows.map((r) => r.name)).size || "–"}</b><em>unique names</em></div>
+        <div><small>Shares issued</small><b>{fmtNum(rows.reduce((s, r) => s + r.shares, 0))}</b><em>all rounds</em></div>
+      </div>
+      <Status loading={loading} error={error} />
+      {rows.length > 0 && (
+        <>
+          <Chart rows={rows} />
+          <Summary />
+          <Drill rows={rows} />
+        </>
+      )}
+    </div>
+  );
+}
