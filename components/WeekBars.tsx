@@ -19,8 +19,8 @@ export function WeekBars({ weeks }: { weeks: WeekBar[] }) {
         return (
           <g key={i} className="day-bar">
             <title>{`Week of ${label(w.start)}: ${w.yamm} merged by YAMM, ${w.tracker} logged in the tracker`}</title>
-            <rect x={x} y={B - ht} width={bw} height={ht} fill="var(--shell)" opacity={last ? 1 : 0.85} />
-            <rect x={x} y={B - ht - hy} width={bw} height={hy} fill="var(--bat)" />
+            <rect x={x} y={B - ht} width={bw} height={ht} fill="var(--bat)" opacity={last ? 1 : 0.85} />
+            <rect x={x} y={B - ht - hy} width={bw} height={hy} fill="var(--shell)" />
             {w.yamm + w.tracker > 0 && (weeks.length <= 13 || last) && (
               <text x={x + bw / 2} y={B - ht - hy - 5} textAnchor="middle" style={{ fill: "var(--ink)", fontWeight: 700 }}>
                 {w.yamm + w.tracker}
