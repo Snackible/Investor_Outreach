@@ -14,7 +14,7 @@ export default async function HubLayout({ children }: { children: React.ReactNod
   const sa = serviceAccountEmail();
 
   return (
-    <>
+    <div data-section="outreach">
       <Topbar name={session.name} bell={<NotifyBell items={ctx.followUps.due} overdue={ctx.followUps.overdue} />} />
       <ScoreBug
         week={ctx.weekNumber}
@@ -45,6 +45,6 @@ export default async function HubLayout({ children }: { children: React.ReactNod
         ))}
         {children}
       </main>
-    </>
+    </div>
   );
 }

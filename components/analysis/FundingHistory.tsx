@@ -6,7 +6,7 @@ import { useSheet } from "./useSheet";
 import { Status } from "./Status";
 
 function Chart({ rows }: { rows: FundingRow[] }) {
-  const { rounds, groups, grid, max } = useMemo(() => {
+  const { rounds, groups, grid, top, ticks } = useMemo(() => {
     const first: Record<string, number> = {};
     const byGroup: Record<string, number> = {};
     for (const r of rows) {
@@ -18,7 +18,12 @@ function Chart({ rows }: { rows: FundingRow[] }) {
     const rounds = Object.keys(first).sort((a, b) => first[a] - first[b]);
     const groups = Object.keys(byGroup).sort((a, b) => byGroup[b] - byGroup[a]);
     const grid = rounds.map((rd) => groups.map((g) => rows.filter((r) => r.round === rd && r.group === g).reduce((s, r) => s + r.investment, 0)));
-    return { rounds, groups, grid, max: Math.max(1, ...grid.map((c) => c.reduce((a, b) => a + b, 0))) };
+    const max = Math.max(1, ...grid.map((c) => c.reduce((a, b) => a + b, 0)));
+    const unit = 10 ** Math.floor(Math.log10(max));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * unit / 2).find((st) => max / st <= 5) ?? unit;
+    const top = Math.ceil(max / step) * step;
+    const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step);
+    return { rounds, groups, grid, top, ticks };
   }, [rows]);
 
   return (
@@ -32,21 +37,37 @@ function Chart({ rows }: { rows: FundingRow[] }) {
           <span key={g}><i style={{ background: PALETTE[i % PALETTE.length] }} />{g}</span>
         ))}
       </div>
-      <div className="stackchart" role="img" aria-label="Stacked bars of capital raised per round, split by investor group">
-        {rounds.map((rd, ci) => {
-          const total = grid[ci].reduce((a, b) => a + b, 0);
-          return (
-            <div className="stackcol" key={rd}>
-              <b>{fmtCr(total)}</b>
-              <div className="stackbar" style={{ height: `${(total / max) * 100}%` }}>
-                {groups.map((g, gi) =>
-                  grid[ci][gi] > 0 ? <span key={g} title={`${g}: ${fmtCr(grid[ci][gi])}`} style={{ flexGrow: grid[ci][gi], background: PALETTE[gi % PALETTE.length] }} /> : null,
-                )}
-              </div>
-              <small>{rd}</small>
+      <div className="chart-scroll">
+        <div className="chart" style={{ minWidth: rounds.length * 78 + 56 }}>
+          <div className="plot">
+            <div className="ticks" aria-hidden>
+              {ticks.map((t) => (
+                <div key={t} style={{ bottom: `${(t / top) * 100}%` }}><span>{t ? fmtCr(t) : "0"}</span></div>
+              ))}
             </div>
-          );
-        })}
+            <div className="bars" style={{ gridTemplateColumns: `repeat(${rounds.length}, minmax(0, 1fr))` }} role="img" aria-label="Stacked bars of capital raised per round, split by investor group">
+              {rounds.map((rd, ci) => {
+                const total = grid[ci].reduce((a, b) => a + b, 0);
+                const h = (total / top) * 100;
+                return (
+                  <div className="barcol" key={rd}>
+                    <b style={{ bottom: `calc(${h}% + 6px)` }}>{fmtCr(total)}</b>
+                    <div className="bar" style={{ height: `${h}%` }}>
+                      {groups.map((g, gi) =>
+                        grid[ci][gi] > 0 ? <span key={g} title={`${g}: ${fmtCr(grid[ci][gi])}`} style={{ flexGrow: grid[ci][gi], background: PALETTE[gi % PALETTE.length] }} /> : null,
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <div className="xlabels" style={{ gridTemplateColumns: `repeat(${rounds.length}, minmax(0, 1fr))` }}>
+            {rounds.map((rd) => (
+              <small key={rd} title={rd}>{rd}</small>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

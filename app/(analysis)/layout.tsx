@@ -7,9 +7,9 @@ export const dynamic = "force-dynamic";
 export default async function AnalysisLayout({ children }: { children: React.ReactNode }) {
   const session = await requireSession();
   return (
-    <>
+    <div data-section="analysis">
       <Topbar name={session.name} />
       <main className="page">{children}</main>
-    </>
+    </div>
   );
 }
