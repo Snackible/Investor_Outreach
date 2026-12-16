@@ -8,7 +8,7 @@ function load(action: string, fresh: boolean) {
   if (fresh) cache.delete(action);
   let p = cache.get(action);
   if (!p) {
-    p = fetch(`/api/analysis?action=${action}`).then(async (r) => {
+    p = fetch(`/api/analysis?action=${action}${fresh ? "&fresh=1" : ""}`).then(async (r) => {
       const json = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(json.error ?? "Couldn't load this data.");
       return json;
