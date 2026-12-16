@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const LINKS = [
-  { href: "/", label: "Analysis" },
-  { href: "/overview", label: "Outreach" },
+const OUTREACH = [
+  { href: "/overview", label: "Overview" },
   { href: "/check", label: "Check a list" },
   { href: "/campaigns", label: "Campaigns" },
   { href: "/pipeline", label: "Pipeline" },
@@ -15,13 +14,27 @@ const LINKS = [
 
 export function Nav() {
   const path = usePathname();
+  const mode = path === "/" ? "analysis" : "outreach";
   return (
-    <nav className="nav" aria-label="Main">
-      {LINKS.map((l) => (
-        <Link key={l.href} href={l.href} aria-current={(l.href === "/" ? path === "/" : path.startsWith(l.href)) ? "page" : undefined}>
-          {l.label}
+    <>
+      <div className="modes" data-mode={mode} role="group" aria-label="Section">
+        <span className="thumb" aria-hidden />
+        <Link href="/" aria-current={mode === "analysis" ? "page" : undefined}>
+          Analysis
         </Link>
-      ))}
-    </nav>
+        <Link href="/overview" aria-current={mode === "outreach" ? "page" : undefined}>
+          Outreach
+        </Link>
+      </div>
+      {mode === "outreach" && (
+        <nav className="nav" aria-label="Outreach">
+          {OUTREACH.map((l) => (
+            <Link key={l.href} href={l.href} aria-current={path.startsWith(l.href) ? "page" : undefined}>
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+      )}
+    </>
   );
 }
