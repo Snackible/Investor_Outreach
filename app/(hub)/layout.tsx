@@ -5,9 +5,7 @@ import { serviceAccountEmail } from "@/lib/google";
 import { buildVersion } from "@/lib/env";
 import { FILE_LABEL } from "@/lib/data";
 import { Nav } from "@/components/Nav";
-import { ThemeMenu } from "@/components/ThemeMenu";
 import { ScoreBug } from "@/components/ScoreBug";
-import { BrandMark } from "@/components/BrandMark";
 import { NotifyBell } from "@/components/NotifyBell";
 
 export const dynamic = "force-dynamic";
@@ -22,13 +20,12 @@ export default async function HubLayout({ children }: { children: React.ReactNod
     <>
       <header className="topbar">
         <Link href="/" className="brand">
-          <BrandMark />
-          Investor
+          <b>Investor</b>
+          <span>Snackible</span>
         </Link>
         <Nav />
         <div className="topbar-end">
           <NotifyBell items={ctx.followUps.due} overdue={ctx.followUps.overdue} />
-          <ThemeMenu />
           <span className="who">{session.name}</span>
           {version && (
             <a className="build-version" href={`https://github.com/Snackible/Investor_Outreach/commit/${version.sha}`} target="_blank" rel="noreferrer" title={`Build ${version.sha}`}>

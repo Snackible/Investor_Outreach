@@ -1,26 +1,19 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { Saira, Saira_Condensed } from "next/font/google";
+import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
 
-const saira = Saira({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-saira", display: "swap" });
-const sairaCondensed = Saira_Condensed({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-saira-condensed", display: "swap" });
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-inter", display: "swap" });
+const poppins = Poppins({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-poppins", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Investor · Snackible",
-  description: "Investor outreach, duplicate checks and follow-ups for the Snackible fundraising team.",
+  description: "Investor analysis, outreach, duplicate checks and follow-ups for the Snackible fundraising team.",
   robots: { index: false, follow: false },
 };
 
-const THEMES = ["purple", "blue", "green", "red"] as const;
-const MODES = ["system", "light", "dark"] as const;
-
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const jar = await cookies();
-  const theme = THEMES.find((t) => t === jar.get("hub_theme")?.value) ?? "purple";
-  const mode = MODES.find((m) => m === jar.get("hub_mode")?.value) ?? "system";
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" data-theme={theme} data-mode={mode} className={`${saira.variable} ${sairaCondensed.variable}`}>
+    <html lang="en-IN" className={`${inter.variable} ${poppins.variable}`}>
       <body>{children}</body>
     </html>
   );
