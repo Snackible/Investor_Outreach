@@ -153,12 +153,20 @@ function pipelineFrom(tab: Tab, now: Date): PipelineEntry[] {
       stage: toStage(rawStage) ?? toStage(cell(row, notesCol)),
       rawStage,
       last: parseDate(cell(row, lastCol), now),
-      next: /^(no|no more|as)$/i.test(nextRaw) ? null : parseDate(nextRaw, now),
+      next: /^(no|no more|as)$/i.test(nextRaw) ? null : followUpDate(parseDate(cell(row, lastCol), now), parseDate(nextRaw, now)),
       nextRaw,
       remarks: cell(row, notesCol === stageCol ? remarksCol : notesCol).slice(0, 280),
     });
   }
   return out;
+}
+
+/** Follow-ups fall due 3 days after the last contact; the sheet's own date is used only when there is no last contact. */
+export const FOLLOW_UP_DAYS = 3;
+function followUpDate(last: Date | null, sheet: Date | null) {
+  if (!last) return sheet;
+  const d = new Date(last.getFullYear(), last.getMonth(), last.getDate() + FOLLOW_UP_DAYS);
+  return d;
 }
 
 let inflight: Promise<HubData> | null = null;
