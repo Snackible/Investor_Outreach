@@ -694,3 +694,13 @@ td.status.muted { color: var(--muted); }
 [data-section="analysis"] .meter.big i { background: #3abca2; }
 [data-section="analysis"] .band i { background: var(--band, #3abca2) !important; }
 [data-section="analysis"] .pv-table .total { background: rgba(58, 188, 162, 0.08); }
+
+.notify-pop-foot { padding: 12px 14px; border-top: 1px solid var(--rule); }
+.push-toggle { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+@media (max-width: 720px) {
+  .notify-pop { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; max-width: none; }
+  .topbar { padding-top: max(env(safe-area-inset-top), 12px); }
+  .page { padding-bottom: max(env(safe-area-inset-bottom), 24px); }
+}
+.notify-pop { overflow-x: hidden; }
+.push-toggle > * { min-width: 0; overflow-wrap: anywhere; white-space: normal; }

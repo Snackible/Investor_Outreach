@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { contactHref } from "@/lib/links";
+import { PushToggle } from "@/components/PushToggle";
 
 export type DueItem = { key: string; name: string; org: string; email: string; owner: string; late: number };
 
@@ -67,6 +68,7 @@ export function NotifyBell({ items, overdue }: { items: DueItem[]; overdue: numb
           <Link href="/pipeline?due=1" className="notify-all" onClick={() => setOpen(false)}>
             See all in Pipeline
           </Link>
+          <div className="notify-pop-foot"><PushToggle /></div>
         </div>
       )}
     </div>
