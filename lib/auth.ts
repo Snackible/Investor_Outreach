@@ -12,6 +12,12 @@ const SESSION_HOURS = 12;
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
 
+/** Only these usernames may sign in (comma-separated ALLOWED_USERS env var, default "aditi"). */
+function allowed(username: string) {
+  const list = (process.env.ALLOWED_USERS || "aditi").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  return list.includes(username.trim().toLowerCase());
+}
+
 export type Session = { id: string; username: string; name: string; exp: number };
 
 type UserRow = { username: string; pin: string; role: string; accountId: string; displayName: string };
@@ -63,7 +69,7 @@ export async function login(usernameRaw: string, pin: string): Promise<LoginResu
   }
 
   const user = (await users()).find((x) => x.username.toLowerCase() === username);
-  const valid = !!user && user.role === "admin" && (await verifyPin(pin, user.pin));
+  const valid = !!user && allowed(user.username) && user.role === "admin" && (await verifyPin(pin, user.pin));
   if (!valid) {
     const n = (lock?.n ?? 0) + 1;
     const locked = n >= MAX_ATTEMPTS;
@@ -95,7 +101,7 @@ export async function currentSession(): Promise<Session | null> {
   if (!payload || !sig || !sameString(sign(payload), sig)) return null;
   try {
     const s = JSON.parse(Buffer.from(payload, "base64url").toString()) as Session;
-    return s.exp > Date.now() ? s : null;
+    return s.exp > Date.now() && allowed(s.username) ? s : null;
   } catch {
     return null;
   }
