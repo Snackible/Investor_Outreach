@@ -10,12 +10,41 @@ function toBytes(b64: string) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+
 type State = "unsupported" | "needs-install" | "off" | "on" | "blocked" | "busy";
 
 /** Turns phone notifications on or off for this device. On iPhone the app must be added to the Home Screen first. */
 export function PushToggle() {
   const [state, setState] = useState<State>("busy");
   const [note, setNote] = useState("");
+  const [install, setInstall] = useState<InstallEvent | null>(null);
+  const [standalone, setStandalone] = useState(true);
+
+  useEffect(() => {
+    setStandalone(window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true);
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstall(e as InstallEvent);
+    };
+    const onInstalled = () => {
+      setInstall(null);
+      setStandalone(true);
+    };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  async function installApp() {
+    if (!install) return;
+    await install.prompt();
+    await install.userChoice.catch(() => {});
+    setInstall(null);
+  }
 
   useEffect(() => {
     (async () => {
@@ -67,6 +96,8 @@ export function PushToggle() {
       {state === "blocked" && <span className="muted">Notifications are blocked. Allow them in your browser settings.</span>}
       {state === "needs-install" && <span className="muted">On iPhone: tap Share, then Add to Home Screen, then open the app from there.</span>}
       {state === "unsupported" && <span className="muted">This browser can&apos;t show notifications.</span>}
+      {!standalone && install && <button type="button" className="btn btn-line" onClick={installApp}>Install app on this device</button>}
+      {!standalone && !install && state !== "needs-install" && <span className="muted">To install: browser menu, then Install app (or Add to Home screen).</span>}
       {note && <span className="muted">{note}</span>}
     </div>
   );
